@@ -41,7 +41,8 @@ data class OneOff(
 @Serializable
 data class Settings(
     val setupDone: Boolean = false,
-    val pin: String = "1234",
+    /** Empty until the parent chooses one in the first-run setup. */
+    val pin: String = "",
     /** Key = ISO day number 1..7 */
     val week: Map<Int, DaySchedule> = defaultWeek(),
     val steps: List<Step> = defaultSteps(),

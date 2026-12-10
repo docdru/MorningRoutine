@@ -54,6 +54,7 @@
     <string name="pin_choose_hint">4 ψηφία. Οι ρυθμίσεις ανοίγουν με παρατεταμένο πάτημα στο γρανάζι και μετά το PIN.</string>
     <string name="pin_new">Νέο PIN</string>
     <string name="pin_repeat">Επαναλάβετε το νέο PIN</string>
+    <string name="pin_required">Επιλέξτε πρώτα ένα PIN.</string>
     <string name="pin_saved">Το PIN αποθηκεύτηκε.</string>
     <string name="pin_title">Μόνο για γονείς</string>
     <string name="pin_wrong">Λάθος PIN</string>

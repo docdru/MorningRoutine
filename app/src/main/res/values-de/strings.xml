@@ -54,6 +54,7 @@
     <string name="pin_choose_hint">4 Ziffern. Einstellungen öffnen sich mit langem Druck aufs kleine Zahnrad und dann der PIN.</string>
     <string name="pin_new">Neuer PIN</string>
     <string name="pin_repeat">Neuen PIN wiederholen</string>
+    <string name="pin_required">Zuerst einen PIN wählen.</string>
     <string name="pin_saved">PIN gespeichert.</string>
     <string name="pin_title">Nur für Eltern</string>
     <string name="pin_wrong">Falscher PIN</string>

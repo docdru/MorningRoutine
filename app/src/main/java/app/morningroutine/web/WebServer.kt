@@ -27,6 +27,7 @@ object WebServer {
     @Volatile private var port = 0
     private var failures = 0
     private var lockedUntil = 0L
+    private var lockouts = 0
 
     @Synchronized
     fun apply(ctx: Context, s: Settings) {
@@ -110,8 +111,18 @@ object WebServer {
     @Synchronized
     private fun pinOk(store: Store, req: Req): Boolean? {
         if (System.currentTimeMillis() < lockedUntil) return null
-        val ok = req.headers["x-pin"] == store.settings.value.pin
-        if (ok) failures = 0 else if (++failures >= 5) { failures = 0; lockedUntil = System.currentTimeMillis() + 60_000 }
+        val pin = store.settings.value.pin
+        val ok = pin.length == 4 && req.headers["x-pin"] == pin
+        if (ok) {
+            failures = 0
+            lockouts = 0
+        } else if (++failures >= 5) {
+            // 1, 2, 4, 8 … minutes, capped at one hour.
+            failures = 0
+            val minutes = (1L shl lockouts.coerceAtMost(6)).coerceAtMost(60)
+            lockouts++
+            lockedUntil = System.currentTimeMillis() + minutes * 60_000
+        }
         return ok
     }
 

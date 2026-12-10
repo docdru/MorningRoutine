@@ -107,6 +107,12 @@ object Alarms {
     fun clearNotification(ctx: Context) =
         ctx.getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
 
+    /** True when everything the morning wake-up depends on is allowed. */
+    fun ready(ctx: Context): Boolean =
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
+            ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() &&
+            canUseFullScreen(ctx)
+
     fun canUseFullScreen(ctx: Context): Boolean =
         if (Build.VERSION.SDK_INT >= 34) ctx.getSystemService(NotificationManager::class.java).canUseFullScreenIntent() else true
 }

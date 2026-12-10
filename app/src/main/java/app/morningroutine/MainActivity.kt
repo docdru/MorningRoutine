@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
                         onCancel = { screen = Screen.HOME },
                     )
                     Screen.SETTINGS -> SettingsScreen(onClose = { screen = Screen.HOME })
-                    Screen.SETUP -> SetupScreen(firstRun = !store.settings.value.setupDone, onDone = {
+                    Screen.SETUP -> SetupScreen(firstRun = !store.settings.value.setupDone, canFinish = { store.settings.value.pin.length == 4 }, onDone = {
                         store.update { it.copy(setupDone = true) }
                         screen = Screen.SETTINGS
                     })
@@ -137,6 +137,10 @@ fun HomeScreen(onSettings: () -> Unit) {
             }
         }
         Gear(Modifier.align(Alignment.TopEnd), dark = true, onLongPress = onSettings)
+        // A permission the alarm needs was taken away: show a warning for the parents.
+        if (!Alarms.ready(ctx)) {
+            Text("⚠️", fontSize = 40.sp, modifier = Modifier.align(Alignment.TopStart).padding(16.dp))
+        }
     }
 }
 

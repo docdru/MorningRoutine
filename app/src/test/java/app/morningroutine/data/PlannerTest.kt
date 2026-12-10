@@ -84,4 +84,13 @@ class PlannerTest {
         assertNull(parseHhmm("25:00"))
         assertEquals("07:05", 425.hhmm())
     }
+
+    @Test fun currentRoutineWindow() {
+        val tue = LocalDate.of(2026, 12, 8)
+        assertNull(Planner.current(tue.atTime(6, 59), s))
+        assertNotNull(Planner.current(tue.atTime(7, 0), s))
+        assertNotNull(Planner.current(tue.atTime(8, 9), s)) // leave 7:50 + 20 min late window
+        assertNull(Planner.current(tue.atTime(8, 10), s))
+        assertNull(Planner.current(LocalDate.of(2026, 12, 12).atTime(7, 30), s)) // Saturday
+    }
 }

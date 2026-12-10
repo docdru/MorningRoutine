@@ -54,6 +54,7 @@
     <string name="pin_choose_hint">4 digits. Settings open by long-pressing the small gear, then the PIN.</string>
     <string name="pin_new">New PIN</string>
     <string name="pin_repeat">Repeat the new PIN</string>
+    <string name="pin_required">Choose a PIN first.</string>
     <string name="pin_saved">PIN saved.</string>
     <string name="pin_title">Parents only</string>
     <string name="pin_wrong">Wrong PIN</string>

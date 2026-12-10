@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +51,9 @@ import kotlinx.coroutines.delay
 
 /** First-run walkthrough: PIN, then every permission the morning alarm depends on. */
 @Composable
-fun SetupScreen(firstRun: Boolean, onDone: () -> Unit) {
+fun SetupScreen(firstRun: Boolean, canFinish: () -> Boolean, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val settings by Store.get(ctx).settings.collectAsState()
     Column(
         Modifier.fillMaxSize().background(Color(0xFFF3EEE4)).safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(24.dp),
@@ -60,7 +63,8 @@ fun SetupScreen(firstRun: Boolean, onDone: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         SetupContent(firstRun)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onDone) { Text(stringResource(R.string.setup_done)) }
+        if (settings.pin.length != 4) Text(stringResource(R.string.pin_required), color = Color(0xFFC62828))
+        Button(enabled = settings.pin.length == 4 && canFinish(), onClick = onDone) { Text(stringResource(R.string.setup_done)) }
     }
 }
 
