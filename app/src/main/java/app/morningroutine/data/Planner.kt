@@ -1,0 +1,128 @@
+package app.morningroutine.data
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/** A step placed on a concrete morning. */
+data class PlannedStep(val step: Step, val start: LocalDateTime)
+
+data class DayPlan(
+    val date: LocalDate,
+    val wake: LocalDateTime,
+    val leave: LocalDateTime,
+    val steps: List<PlannedStep>,
+)
+
+enum class OffReason { NONE, WEEKDAY_OFF, SKIPPED, SCHOOL_HOLIDAY, PUBLIC_HOLIDAY }
+
+/** Pure scheduling logic, no Android dependencies, so it can be unit tested. */
+object Planner {
+
+    fun offReason(date: LocalDate, s: Settings): OffReason {
+        val iso = date.toString()
+        val oneOffs = s.oneOffs.filter { it.date == iso }
+        if (oneOffs.any { it.kind == "skip" }) return OffReason.SKIPPED
+        if (oneOffs.any { it.kind == "on" }) return OffReason.NONE
+        val day = s.week[date.dayOfWeek.value] ?: DaySchedule(enabled = false)
+        if (!day.enabled) return OffReason.WEEKDAY_OFF
+        if (s.publicHolidaysEnabled && publicHolidayName(date) != null) return OffReason.PUBLIC_HOLIDAY
+        if (s.holidaysEnabled && schoolHoliday(date, s) != null) return OffReason.SCHOOL_HOLIDAY
+        return OffReason.NONE
+    }
+
+    fun schoolHoliday(date: LocalDate, s: Settings): DateRange? = s.schoolHolidays.firstOrNull { r ->
+        r.enabled && runCatching {
+            !date.isBefore(LocalDate.parse(r.from)) && !date.isAfter(LocalDate.parse(r.to))
+        }.getOrDefault(false)
+    }
+
+    fun plan(date: LocalDate, s: Settings): DayPlan? {
+        if (offReason(date, s) != OffReason.NONE) return null
+        val iso = date.toString()
+        val base = s.week[date.dayOfWeek.value] ?: DaySchedule()
+        val on = s.oneOffs.firstOrNull { it.date == iso && it.kind == "on" }
+        val leaveOnce = s.oneOffs.firstOrNull { it.date == iso && it.kind == "leave" }
+        val wakeMin = on?.wake ?: leaveOnce?.wake ?: base.wake
+        val leaveMin = leaveOnce?.leave ?: on?.leave ?: base.leave
+        val wake = date.atTime(LocalTime.of(wakeMin / 60, wakeMin % 60))
+        var leave = date.atTime(LocalTime.of(leaveMin / 60, leaveMin % 60))
+        if (!leave.isAfter(wake)) leave = wake.plusMinutes(30)
+        val weekday = date.dayOfWeek.value
+        val steps = s.steps
+            .filter { it.enabled && (it.weekdays.isEmpty() || weekday in it.weekdays) }
+            .map { PlannedStep(it, leave.minusMinutes(it.minutesBefore.toLong())) }
+            .map { if (it.start.isBefore(wake)) it.copy(start = wake) else it }
+            .sortedBy { it.start }
+        return DayPlan(date, wake, leave, steps)
+    }
+
+    /** The next wake time strictly after [now], or null if nothing is scheduled within a year. */
+    fun nextWake(now: LocalDateTime, s: Settings): DayPlan? {
+        var d = now.toLocalDate()
+        repeat(370) {
+            val p = plan(d, s)
+            if (p != null && p.wake.isAfter(now)) return p
+            d = d.plusDays(1)
+        }
+        return null
+    }
+
+    /** A routine that is running right now (between wake and leave + late window), if any. */
+    fun current(now: LocalDateTime, s: Settings): DayPlan? {
+        val p = plan(now.toLocalDate(), s) ?: return null
+        val end = p.leave.plusMinutes(s.lateMaxMinutes.toLong())
+        return if (!now.isBefore(p.wake) && now.isBefore(end)) p else null
+    }
+
+    // ---- Public holidays (Kanton Zürich) -------------------------------------------------
+
+    fun publicHolidayName(date: LocalDate): String? {
+        val y = date.year
+        val easter = easterSunday(y)
+        val fixed = mapOf(
+            LocalDate.of(y, 1, 1) to "Neujahr",
+            LocalDate.of(y, 1, 2) to "Berchtoldstag",
+            LocalDate.of(y, 5, 1) to "Tag der Arbeit",
+            LocalDate.of(y, 8, 1) to "Bundesfeiertag",
+            LocalDate.of(y, 12, 25) to "Weihnachten",
+            LocalDate.of(y, 12, 26) to "Stephanstag",
+            easter.minusDays(2) to "Karfreitag",
+            easter.plusDays(1) to "Ostermontag",
+            easter.plusDays(39) to "Auffahrt",
+            easter.plusDays(50) to "Pfingstmontag",
+        )
+        return fixed[date]
+    }
+
+    /** Anonymous Gregorian algorithm (Meeus/Jones/Butcher). */
+    fun easterSunday(year: Int): LocalDate {
+        val a = year % 19
+        val b = year / 100
+        val c = year % 100
+        val d = b / 4
+        val e = b % 4
+        val f = (b + 8) / 25
+        val g = (b - f + 1) / 3
+        val h = (19 * a + b - d - g + 15) % 30
+        val i = c / 4
+        val k = c % 4
+        val l = (32 + 2 * e + 2 * i - h - k) % 7
+        val m = (a + 11 * h + 22 * l) / 451
+        val month = (h + l - 7 * m + 114) / 31
+        val day = ((h + l - 7 * m + 114) % 31) + 1
+        return LocalDate.of(year, month, day)
+    }
+
+    fun isWeekend(d: DayOfWeek) = d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY
+}
+
+fun Int.hhmm(): String = "%02d:%02d".format(this / 60, this % 60)
+
+fun parseHhmm(s: String): Int? {
+    val m = Regex("""^\s*(\d{1,2})[:.h](\d{2})\s*$""").find(s) ?: return null
+    val h = m.groupValues[1].toInt()
+    val mi = m.groupValues[2].toInt()
+    return if (h in 0..23 && mi in 0..59) h * 60 + mi else null
+}

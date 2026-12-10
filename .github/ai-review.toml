@@ -1,0 +1,73 @@
+# AI PR review config, used by the docdru/ai-review action
+# (.github/workflows/ai-review.yml). Read from main: a change takes effect
+# after it is merged. Try it first with --dry-run --config, see
+# https://github.com/docdru/ai-review#try-it-locally
+
+model = "mistral-large-2512"
+
+project = """
+'MorningRoutine', a sideloaded Android tablet app (Kotlin + Jetpack Compose,
+minSdk 33, Galaxy Tab A9) that wakes a child for school and walks him through
+the morning with a Time Timer style disc, icons and a spoken sentence library
+(EN/DE/Züritüütsch/EL). Public repository."""
+
+instructions = """
+AGENTS.md holds the review guidelines (P0-P3 definitions and an "always check"
+list): apply them. Known sensitive areas: the alarm path (setAlarmClock ->
+full-screen intent -> RoutineActivity over the lock screen) and its rescheduling,
+the leave-time-relative step planning and day-off rules in data/Planner.kt,
+restoring the tablet volume after the routine, and the PIN-protected LAN web
+server. data/ must stay free of Android dependencies so it can be unit tested."""
+
+reference_docs = [
+  { path = "README.md", role = "feature overview, install and voice generation docs", max_chars = 60_000 },
+  { path = "AGENTS.md", role = "review guidelines and project rules", max_chars = 30_000 },
+]
+
+generated_files = []
+generated_suffixes = [".jar", ".mp3"]
+
+[[sections]]
+key = "security"
+title = "🔒 Security & privacy"
+security = true
+checklist = """
+committed API keys or secrets, private family information (names, photos, voice
+recordings of family, addresses, identity-linked schedules) in this PUBLIC repo,
+missing PIN checks or brute-force limits on the LAN web server, unsafe parsing
+of imported files (XLSX, JSON), exported components, cloned voices of real
+people. This is a kids app -- be strict."""
+
+[[sections]]
+key = "reliability"
+title = "⏰ Alarm & routine reliability"
+checklist = """
+anything that could make the morning alarm silently not fire or not show
+(exact alarm and full-screen-intent permissions, Doze, reboot/time change
+rescheduling, Samsung battery limits), wrong day/holiday/skip decisions,
+timing bugs in the routine engine, volume not restored, screen not kept on."""
+
+[[sections]]
+key = "consistency"
+title = "📐 Docs, i18n & tests"
+reference = true
+checklist = """
+does the change match README.md and AGENTS.md? UI strings in step across
+values, values-de and values-el; voice lines in step across en, de, gsw, el;
+planner/holiday logic changes covered by PlannerTest."""
+
+[related]
+tests = true
+nearby = true
+
+[[related.rules]]
+when = ["app/src/main/res/values*/strings.xml"]
+send = [
+  "app/src/main/res/values/strings.xml",
+  "app/src/main/res/values-de/strings.xml",
+  "app/src/main/res/values-el/strings.xml",
+]
+
+[[related.rules]]
+when = ["app/src/main/java/app/morningroutine/data/"]
+send = ["app/src/test/java/app/morningroutine/data/PlannerTest.kt"]

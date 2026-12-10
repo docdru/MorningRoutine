@@ -1,0 +1,7 @@
+{
+  "_comment": "Which service and voice speaks each language. No API keys here: they come from environment variables or tools/voicegen/.env (git-ignored). Run with --list-voices to see voice ids, and --samples to compare voices before generating everything.",
+  "en": { "provider": "mistral", "voice": "gb_jane_neutral", "model": "voxtral-mini-tts-3-0" },
+  "de": { "provider": "mistral", "voice": "SET_ME", "model": "voxtral-mini-tts-3-0" },
+  "gsw": { "provider": "suisse", "voice": "anna", "dialect": "zurich", "model": "studio", "source": "gsw" },
+  "el": { "provider": "elevenlabs", "voice": "SET_ME", "model": "eleven_multilingual_v2" }
+}
