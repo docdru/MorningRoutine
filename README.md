@@ -1,0 +1,81 @@
+# Morning Routine
+
+An Android tablet app that walks a child through the school morning without reading: a Time Timer style
+red disc counts down to leave time, one big icon shows the current step, and a friendly voice reminds,
+asks back ("Did you brush your teeth?") and celebrates with a star when he is out the door on time.
+
+Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newer.
+
+## What it does
+
+- **Wakes the tablet** at the wake time: screen on, full screen over the lock screen, kept on until leave time.
+- **Sunrise scene** with a soft synthesized melody for the first minutes (configurable).
+- **Timer screen:** the red disc shows the minutes left (out of 60) and shrinks toward 12 o'clock. Step icons
+  sit on the rim, so "when the red reaches the toothbrush, brush your teeth" works without reading the clock.
+  The current step's icon is in the middle, the minutes left are huge next to it.
+- **Check-back questions** after a step: ✓ (done) or 🕐 (not yet, ask again in 2 minutes, up to 3 times).
+- **Running late:** orange screen with "+N" minutes, a door icon and the steps still open.
+- **Stars:** one per morning out the door before the disc ends, a streak, and a treat after N stars.
+- **Settings behind a PIN** (long-press the faint gear in the corner):
+  - wake and leave time per weekday; weekends off by default
+  - routine steps relative to leave time (get dressed, breakfast, teeth, Znüni, shoes, out the door),
+    weekday extras such as swim gear on Wednesday, your own steps
+  - skip tomorrow, skip days, turn a day on once, change the leave time once
+  - school holidays by municipality (import the Canton of Zürich "Schulferien" Excel file, or paste ranges),
+    Zürich public holidays computed automatically
+  - fixed volume during the routine only
+  - voice languages English, Deutsch, Züritüütsch and Ελληνικά (one or several, mixed at random);
+    menu language English, Deutsch or Ελληνικά
+  - a settings page on the home Wi-Fi (http://tablet-ip:8080) for phone or laptop, same PIN
+- **First-run setup** walks through every permission the alarm needs, including Samsung's battery settings,
+  and has a test alarm.
+
+## Install
+
+1. Download the newest APK from the [latest release](../../releases/tag/latest) (or from the build's
+   artifacts in the Actions tab).
+2. Open it on the tablet and allow installing from this source.
+3. Follow the setup screen (PIN, notifications, exact alarms, full screen, appear on top, battery).
+4. Tap **Test alarm in 1 minute**, lock the tablet, and check that it wakes up.
+
+## Voice
+
+All sentences live in [`app/src/main/assets/voice/lines.json`](app/src/main/assets/voice/lines.json): a
+reminder, a check-back question, a "not yet" line and a "well done" line for every step, several variations
+each, in four languages. The app picks one at random and avoids repeats. No names are used.
+
+Audio is pre-generated once and bundled as MP3 files under `app/src/main/assets/voice/audio/<lang>/`.
+Lines without audio are spoken by the tablet's own text-to-speech.
+
+To generate audio (needs API keys, which are never committed):
+
+```sh
+cp tools/voicegen/.env.example tools/voicegen/.env   # fill in the keys
+python3 tools/voicegen/generate.py --list-voices mistral
+# choose voices in tools/voicegen/voices.json, then compare a few samples by ear:
+python3 tools/voicegen/generate.py --samples 3
+# and generate the whole library:
+python3 tools/voicegen/generate.py
+```
+
+- English and German: Mistral Voxtral TTS (preset voices).
+- Züritüütsch: Suisse Speech, Zürich dialect.
+- Greek: a licensed preset Greek voice (ElevenLabs by default). Never a cloned voice of a real person
+  without their consent.
+
+The Swiss German and Greek lines are drafts and should be proofread before generating audio.
+
+## Build
+
+```sh
+./gradlew testDebugUnitTest assembleRelease
+```
+
+GitHub Actions builds the APK on every push and pull request. Release signing uses the repository secrets
+`MR_KEYSTORE_B64`, `MR_KEYSTORE_PASSWORD`, `MR_KEY_ALIAS` and `MR_KEY_PASSWORD`; keep the same key so updates
+install over the old version.
+
+## Later
+
+- Play Store release.
+- Link the stars to the diamond rewards in the family's kids media app.
