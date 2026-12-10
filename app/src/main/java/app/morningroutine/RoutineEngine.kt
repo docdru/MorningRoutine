@@ -1,0 +1,300 @@
+package app.morningroutine
+
+import android.content.Context
+import android.media.AudioManager
+import app.morningroutine.data.DayPlan
+import app.morningroutine.data.PlannedStep
+import app.morningroutine.data.Planner
+import app.morningroutine.data.Settings
+import app.morningroutine.data.Store
+import app.morningroutine.sound.Tones
+import app.morningroutine.voice.Kinds
+import app.morningroutine.voice.Voice
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.LocalDateTime
+
+enum class Phase { WAKE, RUN, ASK, LATE, STAR, DONE }
+
+data class RoutineUi(
+    val phase: Phase = Phase.WAKE,
+    val plan: DayPlan? = null,
+    val now: LocalDateTime = LocalDateTime.now(),
+    val currentIndex: Int = -1,
+    val done: Set<String> = emptySet(),
+    val askStepId: String? = null,
+    val secondsLeft: Long = 0,
+    val secondsLate: Long = 0,
+    val stars: Int = 0,
+    val starGoal: Int = 5,
+    val treatIcon: String = "🎁",
+    val treatEarned: Boolean = false,
+    val wakeProgress: Float = 0f,
+) {
+    val current: PlannedStep? get() = plan?.steps?.getOrNull(currentIndex)
+    val upcoming: List<PlannedStep> get() = plan?.steps?.drop(currentIndex + 1)?.take(2).orEmpty()
+}
+
+/**
+ * Drives one morning: wake scene, step reminders, check-back questions, running late and the
+ * reward. Ticks once per second; all timing is derived from the wall clock so a paused screen
+ * catches up correctly.
+ */
+class RoutineEngine(
+    private val ctx: Context,
+    private val scope: CoroutineScope,
+    private val demo: Boolean,
+) {
+    private val store = Store.get(ctx)
+    private val settings: Settings get() = store.settings.value
+    private val voice = Voice(ctx)
+    private val audio = ctx.getSystemService(AudioManager::class.java)
+    private var savedVolume: Int? = null
+
+    private val _ui = MutableStateFlow(RoutineUi())
+    val ui: StateFlow<RoutineUi> = _ui.asStateFlow()
+
+    private val announced = mutableSetOf<String>()
+    private val askCount = mutableMapOf<String, Int>()
+    private val nextAsk = mutableMapOf<String, LocalDateTime>()
+    private var lateNext: LocalDateTime? = null
+    private var wakeJob: Job? = null
+    private var tickJob: Job? = null
+    private var finishedAt: LocalDateTime? = null
+    var onFinished: (() -> Unit)? = null
+
+    fun start() {
+        val now = LocalDateTime.now()
+        val plan = if (demo) demoPlan(now) else Planner.current(now, settings) ?: Planner.plan(now.toLocalDate(), settings)
+        if (plan == null) {
+            _ui.value = _ui.value.copy(phase = Phase.DONE)
+            onFinished?.invoke()
+            return
+        }
+        setRoutineVolume()
+        val r = store.rewards.value
+        _ui.value = RoutineUi(
+            plan = plan, stars = r.stars, starGoal = settings.starGoal, treatIcon = settings.treatIcon,
+        )
+        // Steps whose time already passed when we start late (e.g. app opened mid-routine) are
+        // announced only if they are the current one.
+        tickJob = scope.launch {
+            while (isActive) {
+                tick()
+                delay(1000)
+            }
+        }
+    }
+
+    private fun wakeSceneEnd(p: DayPlan): LocalDateTime {
+        val minutes = if (demo) 0.5 else settings.wakeSceneMinutes.toDouble()
+        val end = p.wake.plusSeconds((minutes * 60).toLong())
+        val first = p.steps.firstOrNull()?.start
+        return if (first != null && first.isBefore(end)) first else end
+    }
+
+    private fun tick() {
+        val s = _ui.value
+        val p = s.plan ?: return
+        val now = LocalDateTime.now()
+        if (s.phase == Phase.STAR || s.phase == Phase.DONE) {
+            val f = finishedAt
+            if (f != null && Duration.between(f, now).seconds > 90) end()
+            _ui.value = s.copy(now = now)
+            return
+        }
+        val secondsLeft = Duration.between(now, p.leave).seconds
+        var next = s.copy(now = now, secondsLeft = secondsLeft.coerceAtLeast(0))
+
+        // Wake scene
+        val sceneEnd = wakeSceneEnd(p)
+        if (now.isBefore(sceneEnd) && s.phase == Phase.WAKE) {
+            val total = Duration.between(p.wake, sceneEnd).seconds.coerceAtLeast(1)
+            next = next.copy(wakeProgress = (Duration.between(p.wake, now).seconds.toFloat() / total).coerceIn(0f, 1f))
+            if (wakeJob == null) startWakeScene()
+            _ui.value = next
+            return
+        }
+        if (s.phase == Phase.WAKE) {
+            stopWakeScene()
+            next = next.copy(phase = Phase.RUN)
+        }
+
+        // Running late
+        if (secondsLeft <= 0) {
+            val late = -secondsLeft
+            if (late > settings.lateMaxMinutes * 60L) { end(); return }
+            next = next.copy(phase = if (next.phase == Phase.ASK) Phase.ASK else Phase.LATE, secondsLate = late)
+            val ln = lateNext
+            if (next.phase == Phase.LATE && (ln == null || !now.isBefore(ln))) {
+                lateNext = now.plusMinutes(2)
+                scope.launch { Tones.knock(); voice.say("late", Kinds.REMINDER, chime = false) }
+            }
+            _ui.value = next
+            return
+        }
+
+        // Current step = last step whose start time has passed.
+        val idx = p.steps.indexOfLast { !now.isBefore(it.start) }
+        next = next.copy(currentIndex = idx)
+        val cur = p.steps.getOrNull(idx)
+        if (cur != null && cur.step.id !in announced) {
+            announced += cur.step.id
+            // Don't replay old reminders if the screen was opened late, only the current one.
+            if (Duration.between(cur.start, now).seconds < 120 || announced.size == 1) {
+                scope.launch { voice.say(cur.step.id, Kinds.REMINDER, fallbackText = cur.step.label) }
+            }
+            if (cur.step.checkBackAfter > 0) nextAsk[cur.step.id] = cur.start.plusMinutes(cur.step.checkBackAfter.toLong())
+        }
+
+        // Check-back questions (for any step not yet done, the current one first).
+        if (next.phase != Phase.ASK) {
+            val due = p.steps.firstOrNull { ps ->
+                val t = nextAsk[ps.step.id]
+                t != null && ps.step.id !in next.done && !now.isBefore(t)
+            }
+            if (due != null) {
+                nextAsk.remove(due.step.id)
+                askCount[due.step.id] = (askCount[due.step.id] ?: 0) + 1
+                next = next.copy(phase = Phase.ASK, askStepId = due.step.id)
+                scope.launch { voice.say(due.step.id, Kinds.CHECKBACK) }
+            }
+        }
+        _ui.value = next
+    }
+
+    /** Kid tapped ✓ on the question, or the step icon. */
+    fun markDone(stepId: String) {
+        val s = _ui.value
+        if (stepId in s.done) return
+        nextAsk.remove(stepId)
+        val back = if (s.secondsLeft <= 0) Phase.LATE else Phase.RUN
+        _ui.value = s.copy(done = s.done + stepId, phase = if (s.phase == Phase.ASK) back else s.phase, askStepId = null)
+        if (stepId == "door") {
+            finish()
+            return
+        }
+        scope.launch { voice.say(stepId, Kinds.WELLDONE, chime = false) }
+    }
+
+    /** Kid tapped the clock ("not yet"). */
+    fun notYet(stepId: String) {
+        val s = _ui.value
+        val asked = askCount[stepId] ?: 0
+        if (asked < settings.checkBackMaxRepeats) {
+            nextAsk[stepId] = LocalDateTime.now().plusMinutes(settings.checkBackRepeatMinutes.toLong())
+        }
+        val back = if (s.secondsLeft <= 0) Phase.LATE else Phase.RUN
+        _ui.value = s.copy(phase = back, askStepId = null)
+        scope.launch { voice.say(stepId, Kinds.NOTYET, chime = false) }
+    }
+
+    /** Out the door. A star if it happened before leave time. */
+    fun finish() {
+        val s = _ui.value
+        val p = s.plan ?: return
+        if (s.phase == Phase.STAR || s.phase == Phase.DONE) return
+        stopWakeScene()
+        finishedAt = LocalDateTime.now()
+        val onTime = !LocalDateTime.now().isAfter(p.leave)
+        if (onTime && !demo) {
+            val today = p.date.toString()
+            store.updateRewards { r ->
+                if (r.lastStarDate == today) r else {
+                    val consecutive = r.lastRoutineDate.isNotEmpty() && r.lastStarDate == r.lastRoutineDate
+                    val streak = if (consecutive) r.streak + 1 else 1
+                    r.copy(
+                        stars = r.stars + 1, streak = streak, bestStreak = maxOf(streak, r.bestStreak),
+                        lastStarDate = today, lastRoutineDate = today, history = (r.history + today).takeLast(60),
+                    )
+                }
+            }
+        } else if (!demo) {
+            store.updateRewards { it.copy(lastRoutineDate = p.date.toString(), streak = 0) }
+        }
+        val stars = if (demo && onTime) store.rewards.value.stars + 1 else store.rewards.value.stars
+        val goal = settings.starGoal.coerceAtLeast(1)
+        _ui.value = s.copy(
+            phase = if (onTime) Phase.STAR else Phase.DONE,
+            stars = stars,
+            treatEarned = onTime && stars > 0 && stars % goal == 0,
+        )
+        scope.launch {
+            if (onTime) {
+                Tones.fanfare()
+                voice.say("star", Kinds.WELLDONE, chime = false)
+            } else voice.say("door", Kinds.WELLDONE, chime = false)
+        }
+    }
+
+    private fun startWakeScene() {
+        wakeJob = scope.launch {
+            var i = 0
+            voice.say("wake", Kinds.REMINDER, chime = false)
+            while (isActive) {
+                val gain = (0.08 + 0.04 * i).coerceAtMost(0.3)
+                Tones.wakePhrase(i, gain)
+                i++
+                delay(6000)
+            }
+        }
+    }
+
+    fun skipWakeScene() {
+        stopWakeScene()
+        _ui.value = _ui.value.copy(phase = Phase.RUN)
+    }
+
+    private fun stopWakeScene() {
+        wakeJob?.cancel()
+        wakeJob = null
+    }
+
+    private fun setRoutineVolume() {
+        val stream = AudioManager.STREAM_ALARM
+        savedVolume = audio.getStreamVolume(stream)
+        val max = audio.getStreamMaxVolume(stream)
+        val v = (max * settings.volumePercent / 100.0).toInt().coerceIn(1, max)
+        runCatching { audio.setStreamVolume(stream, v, 0) }
+    }
+
+    private fun restoreVolume() {
+        savedVolume?.let { runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, it, 0) } }
+        savedVolume = null
+    }
+
+    fun end() {
+        if (_ui.value.phase != Phase.STAR) _ui.value = _ui.value.copy(phase = Phase.DONE)
+        tickJob?.cancel()
+        stopWakeScene()
+        voice.stop()
+        restoreVolume()
+        onFinished?.invoke()
+    }
+
+    fun release() {
+        tickJob?.cancel()
+        stopWakeScene()
+        restoreVolume()
+        voice.shutdown()
+    }
+
+    /** A 10-minute compressed routine for the "test alarm" button. */
+    private fun demoPlan(now: LocalDateTime): DayPlan {
+        val leave = now.plusMinutes(10)
+        val steps = settings.steps.filter { it.enabled }
+        val maxBefore = (steps.maxOfOrNull { it.minutesBefore } ?: 10).coerceAtLeast(1)
+        val scale = 9.0 / maxBefore
+        val planned = steps.map {
+            PlannedStep(it.copy(checkBackAfter = if (it.checkBackAfter > 0) 1 else 0), leave.minusSeconds((it.minutesBefore * scale * 60).toLong()))
+        }.sortedBy { it.start }
+        return DayPlan(now.toLocalDate(), now, leave, planned)
+    }
+}

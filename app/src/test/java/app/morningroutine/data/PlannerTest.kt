@@ -1,0 +1,87 @@
+package app.morningroutine.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+class PlannerTest {
+    private val s = Settings()
+
+    @Test fun weekdayPlanUsesLeaveRelativeSteps() {
+        val tue = LocalDate.of(2026, 12, 8) // Tuesday
+        val p = Planner.plan(tue, s)!!
+        assertEquals(LocalDateTime.of(2026, 12, 8, 7, 0), p.wake)
+        assertEquals(LocalDateTime.of(2026, 12, 8, 7, 50), p.leave)
+        val teeth = p.steps.first { it.step.id == "teeth" }
+        assertEquals(LocalDateTime.of(2026, 12, 8, 7, 32), teeth.start)
+        // swim gear is a Wednesday extra
+        assertNull(p.steps.firstOrNull { it.step.id == "swim" })
+    }
+
+    @Test fun wednesdayHasSwimExtraAndEarlierLeave() {
+        val wed = LocalDate.of(2026, 12, 9)
+        val p = Planner.plan(wed, s)!!
+        assertEquals(LocalDateTime.of(2026, 12, 9, 7, 45), p.leave)
+        assertNotNull(p.steps.firstOrNull { it.step.id == "swim" })
+    }
+
+    @Test fun weekendsOffUnlessTurnedOnOnce() {
+        val sat = LocalDate.of(2026, 12, 12)
+        assertEquals(OffReason.WEEKDAY_OFF, Planner.offReason(sat, s))
+        val on = s.copy(oneOffs = listOf(OneOff(sat.toString(), "on", wake = 8 * 60, leave = 9 * 60)))
+        val p = Planner.plan(sat, on)!!
+        assertEquals(LocalDateTime.of(2026, 12, 12, 9, 0), p.leave)
+    }
+
+    @Test fun skipAndLeaveOnce() {
+        val thu = LocalDate.of(2026, 12, 10)
+        assertEquals(OffReason.SKIPPED, Planner.offReason(thu, s.copy(oneOffs = listOf(OneOff(thu.toString(), "skip")))))
+        val p = Planner.plan(thu, s.copy(oneOffs = listOf(OneOff(thu.toString(), "leave", leave = 8 * 60))))!!
+        assertEquals(LocalDateTime.of(2026, 12, 10, 8, 0), p.leave)
+        assertEquals(LocalDateTime.of(2026, 12, 10, 7, 0), p.wake)
+    }
+
+    @Test fun nextWakeSkipsWeekendAndHolidays() {
+        val fri = LocalDateTime.of(2026, 12, 11, 8, 0)
+        assertEquals(LocalDateTime.of(2026, 12, 14, 7, 0), Planner.nextWake(fri, s)!!.wake)
+        val hol = s.copy(schoolHolidays = listOf(DateRange("2026-12-14", "2026-12-15", "x")))
+        assertEquals(LocalDateTime.of(2026, 12, 16, 7, 0), Planner.nextWake(fri, hol)!!.wake)
+    }
+
+    @Test fun publicHolidays() {
+        assertEquals(LocalDate.of(2027, 3, 28), Planner.easterSunday(2027))
+        assertEquals("Karfreitag", Planner.publicHolidayName(LocalDate.of(2027, 3, 26)))
+        assertEquals("Auffahrt", Planner.publicHolidayName(LocalDate.of(2027, 5, 6)))
+        assertEquals(OffReason.PUBLIC_HOLIDAY, Planner.offReason(LocalDate.of(2027, 1, 1), s))
+    }
+
+    @Test fun holidayTextParsing() {
+        val r = HolidayImport.fromText("Herbstferien 05.10.2026 - 16.10.2026\nWeihnachten 21.12.–1.1.2027\n2027-02-08 2027-02-19 Sportferien")
+        assertEquals(3, r.size)
+        assertEquals(DateRange("2026-10-05", "2026-10-16", "Herbstferien"), r[0])
+        assertEquals("2026-12-21", r[1].from)
+        assertEquals("2027-01-01", r[1].to)
+        assertEquals("Sportferien", r[2].name)
+    }
+
+    @Test fun holidayGridMatchesMunicipality() {
+        val grid = listOf(
+            listOf("Gemeinde", "Herbstferien", "Weihnachtsferien"),
+            listOf("Meilen", "28.09.2026 - 09.10.2026", "21.12.2026 - 01.01.2027"),
+            listOf("Männedorf", "05.10.2026 - 16.10.2026", "21.12.2026 - 01.01.2027"),
+        )
+        val res = HolidayImport.fromGrid(grid, "Maennedorf")
+        assertEquals(1, res.matchedRows)
+        assertEquals(listOf("2026-10-05", "2026-12-21"), res.ranges.map { it.from })
+        assertEquals("Herbstferien", res.ranges[0].name)
+    }
+
+    @Test fun parseTimes() {
+        assertEquals(470, parseHhmm("7:50"))
+        assertNull(parseHhmm("25:00"))
+        assertEquals("07:05", 425.hhmm())
+    }
+}
