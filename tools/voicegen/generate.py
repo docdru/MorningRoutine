@@ -98,7 +98,7 @@ def chatterbox(text, cfg):
     global _chatterbox
     import subprocess
     import tempfile
-    import torchaudio
+    import wave
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     if _chatterbox is None:
         import torch
@@ -108,7 +108,13 @@ def chatterbox(text, cfg):
     with tempfile.TemporaryDirectory() as tmp:
         w = Path(tmp) / "a.wav"
         m = Path(tmp) / "a.mp3"
-        torchaudio.save(str(w), wav, _chatterbox.sr)
+        # Write 16-bit PCM with the standard library (torchaudio.save needs extra codecs).
+        pcm = (wav.squeeze().clamp(-1, 1) * 32767).to(dtype=__import__("torch").int16).cpu().numpy().tobytes()
+        with wave.open(str(w), "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(_chatterbox.sr)
+            f.writeframes(pcm)
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(w), "-b:a", "96k", str(m)], check=True)
         return m.read_bytes()
 
