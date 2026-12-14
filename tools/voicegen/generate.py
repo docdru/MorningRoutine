@@ -183,6 +183,7 @@ def main():
         lang, ids = t.split("=", 1)
         trials[lang] = [v.strip() for v in ids.split(",") if v.strip()]
     counts, chars = {}, 0
+    skipped = []
     for step, kind, lang, i, text, langs in library():
         if a.lang and lang not in a.lang:
             continue
@@ -216,13 +217,26 @@ def main():
             if out.exists() and not a.force:
                 continue
             chars += len(source)
-            print(f"{lang} [{voice}] {out.name}: {source}")
+            print(f"{lang} [{voice}] {out.name}: {source}", flush=True)
             if a.dry_run:
                 continue
-            audio = PROVIDERS[vc["provider"]](source, vc)
+            try:
+                audio = PROVIDERS[vc["provider"]](source, vc)
+            except SystemExit as e:
+                # A content filter can refuse a harmless line; skip it (the app falls back to the
+                # tablet voice for that line) and report it at the end.
+                if "guardrail" in str(e) or "moderation" in str(e):
+                    print(f"  SKIPPED by the service's content filter: {lang} {out.name}", flush=True)
+                    skipped.append(f"{lang} {out.name}: {source}")
+                    continue
+                raise
             out_dir.mkdir(parents=True, exist_ok=True)
             out.write_bytes(audio)
     print(f"Done. {sum(counts.values())} lines considered, {chars} characters sent.")
+    if skipped:
+        print(f"{len(skipped)} lines skipped by a content filter:")
+        for line in skipped:
+            print("  " + line)
 
 
 if __name__ == "__main__":
