@@ -185,6 +185,7 @@ def main():
         for voice in voices:
             # A trial voice can name another provider: "chatterbox:default" or "mistral:<voice id>".
             vc = dict(c, voice=voice)
+            vc.setdefault("language_id", lang if lang != "gsw" else "de")
             if voice and ":" in voice and voice.split(":", 1)[0] in PROVIDERS:
                 prov, vid = voice.split(":", 1)
                 vc = dict(c, provider=prov, voice=vid, language_id=lang if lang != "gsw" else "de")
