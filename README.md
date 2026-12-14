@@ -58,7 +58,14 @@ python3 tools/voicegen/generate.py --samples 3
 python3 tools/voicegen/generate.py
 ```
 
+Or without a local setup: **Actions → Generate voices → Run workflow** uses the repository secrets
+`MISTRAL_API_KEY`, `SUISSE_SPEECH_API_KEY` and `ELEVENLABS_API_KEY`. Mode `list` shows the available voices,
+`samples` makes a few lines per voice to compare (for example `de=mistral:<id>,chatterbox:default`), and
+`all` generates the library. Results come back as a draft pull request.
+
 - English and German: Mistral Voxtral TTS (preset voices).
+- Free alternative for English, German and Greek: [Chatterbox Multilingual](https://huggingface.co/ResembleAI/chatterbox)
+  (MIT, runs locally or on the GitHub runner's CPU, built-in default voice only, no reference clips).
 - Züritüütsch: Suisse Speech, Zürich dialect.
 - Greek: a licensed preset Greek voice (ElevenLabs by default). Never a cloned voice of a real person
   without their consent.
