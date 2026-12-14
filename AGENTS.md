@@ -1,0 +1,44 @@
+# AGENTS.md
+
+Guidance for AI agents working on or reviewing this repository. Feature overview: [README.md](README.md).
+
+## Project rules
+
+- **Public repository.** Never commit private family information: names, photos, voice recordings of
+  family members, addresses, schedules tied to identity. General Swiss / Zürich / Männedorf references
+  are fine. The sentence library never uses the child's name.
+- **No secrets.** API keys for voice generation live only in the git-ignored `tools/voicegen/.env`.
+  Release signing uses GitHub Actions secrets (`MR_KEYSTORE_B64`, `MR_KEYSTORE_PASSWORD`, `MR_KEY_ALIAS`,
+  `MR_KEY_PASSWORD`).
+- **Voices:** preset or licensed voices only. Never clone a celebrity or a voice taken from online videos.
+- **Kid screens are icon-only.** The child reads slowly: no instructions in text on kid screens.
+- `app/src/main/java/app/morningroutine/data/` has no Android dependencies, so it runs in plain JVM tests.
+
+## Layout and commands
+
+| What | Where | Command |
+|---|---|---|
+| App | `app/` (Kotlin, Compose) | `./gradlew assembleRelease` |
+| Unit tests | `app/src/test/` | `./gradlew testDebugUnitTest` |
+| Sentence library | `app/src/main/assets/voice/lines.json` | |
+| Audio generation | `tools/voicegen/` | `python3 tools/voicegen/generate.py --help` |
+| LAN settings page | `app/src/main/assets/web/index.html` | |
+| AI review (shared action `docdru/ai-review`) | `.github/ai-review.toml` | read from `main` |
+
+## Review guidelines
+
+Report only real problems, ranked: **P0** breaks a rule, security, privacy or data; **P1** is a likely bug
+or a docs mismatch; **P2** is maintainability; **P3** is a minor, optional improvement. Skip style nits.
+
+Always check:
+
+1. **The alarm must never fail silently.** Exact alarm via `setAlarmClock`, full-screen intent, rescheduling
+   after boot, app update, time and time zone changes, and after every settings change.
+2. **Day decisions** in `Planner`: skip > turn-on-once > weekday off > public holiday > school holiday.
+   Steps are relative to leave time. New rules need a `PlannerTest` case.
+3. **Volume** set for the routine is always restored afterwards.
+4. **LAN web server:** every `/api/` call needs the PIN; wrong PINs are rate limited; the PIN can't be
+   changed over the network.
+5. **Languages in step:** UI strings in `values`, `values-de`, `values-el`; voice lines with the same count
+   per step and kind in `en`, `de`, `gsw`, `el` (audio file names depend on the index).
+6. **Privacy and secrets** as in the project rules above.

@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- white clock face -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M54,26a28,28 0,1 1,0 56a28,28 0,1 1,0 -56z" />
+    <!-- red time-left sector (about 40 minutes, counter-clockwise from 12) -->
+    <path android:fillColor="#FFE53935" android:pathData="M54,54L54,30A24,24 0,1 0,74.78 66Z" />
+    <path android:fillColor="#FF2B2B33" android:pathData="M54,51a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z" />
+</vector>

@@ -1,0 +1,197 @@
+{
+  "_comment": "Fixed sentence library. Keys: step -> kind -> language -> lines. Languages: en, de (Standard German), gsw (Zürich German, draft - please proofread), el (Greek, please proofread). Audio for line N is assets/voice/audio/<lang>/<step>.<kind>.<N>.mp3 (N starts at 1). Missing audio falls back to the tablet's text-to-speech. No names on purpose.",
+  "wake": {
+    "reminder": {
+      "en": ["Good morning! The sun is up.", "Good morning, sleepyhead. Time to wake up slowly.", "Rise and shine! A new day is here.", "Morning! Stretch your arms up high."],
+      "de": ["Guten Morgen! Die Sonne ist aufgegangen.", "Guten Morgen, du Schlafmütze. Langsam aufwachen.", "Aufstehen! Ein neuer Tag ist da.", "Guten Morgen! Streck die Arme ganz hoch."],
+      "gsw": ["Guete Morge! D Sunne isch uufgange.", "Guete Morge, du Schlafchappe. Langsam verwache.", "Uufstah! En neue Tag isch da.", "Guete Morge! Streck d Ärm ganz uf."],
+      "el": ["Καλημέρα! Ο ήλιος βγήκε.", "Καλημέρα, υπναρά μου. Ώρα να ξυπνήσεις σιγά σιγά.", "Ξύπνα! Μια καινούρια μέρα ξεκινάει.", "Καλημέρα! Τέντωσε τα χέρια σου ψηλά."]
+    }
+  },
+  "dressed": {
+    "reminder": {
+      "en": ["Time to get dressed.", "Clothes on! Let's get dressed now.", "Can you get dressed all by yourself? Let's go!"],
+      "de": ["Zeit zum Anziehen.", "Kleider an! Jetzt ziehen wir uns an.", "Kannst du dich ganz allein anziehen? Los geht's!"],
+      "gsw": ["Ziit zum Aalege.", "Chleider aa! Jetzt leged mer eus aa.", "Chasch di ganz elei aalege? Los gahts!"],
+      "el": ["Ώρα να ντυθείς.", "Ρούχα! Ας ντυθούμε τώρα.", "Μπορείς να ντυθείς μόνος σου; Πάμε!"]
+    },
+    "checkback": {
+      "en": ["Are you dressed?", "Do you have your clothes on?"],
+      "de": ["Bist du angezogen?", "Hast du deine Kleider an?"],
+      "gsw": ["Bisch aagleit?", "Häsch dini Chleider aa?"],
+      "el": ["Ντύθηκες;", "Φόρεσες τα ρούχα σου;"]
+    },
+    "notyet": {
+      "en": ["Okay. Get dressed now, please.", "Nearly there. Put your clothes on."],
+      "de": ["Okay. Zieh dich jetzt bitte an.", "Fast geschafft. Zieh deine Kleider an."],
+      "gsw": ["Okay. Leg di jetzt bitte aa.", "Fascht gschafft. Leg dini Chleider aa."],
+      "el": ["Εντάξει. Ντύσου τώρα, σε παρακαλώ.", "Σχεδόν. Φόρεσε τα ρούχα σου."]
+    },
+    "welldone": {
+      "en": ["Great, you're dressed!", "Well done, you look ready!"],
+      "de": ["Super, du bist angezogen!", "Gut gemacht, du siehst bereit aus!"],
+      "gsw": ["Super, du bisch aagleit!", "Guet gmacht, du gsehsch parat uus!"],
+      "el": ["Τέλεια, ντύθηκες!", "Μπράβο, φαίνεσαι έτοιμος!"]
+    }
+  },
+  "breakfast": {
+    "reminder": {
+      "en": ["Breakfast time!", "Time to eat. Breakfast is ready.", "Let's have breakfast now."],
+      "de": ["Frühstückszeit!", "Zeit zum Essen. Das Frühstück ist bereit.", "Jetzt gibt es Frühstück."],
+      "gsw": ["Zmorge-Ziit!", "Ziit zum Ässe. De Zmorge isch parat.", "Jetzt gits Zmorge."],
+      "el": ["Ώρα για πρωινό!", "Ώρα να φας. Το πρωινό είναι έτοιμο.", "Πάμε για πρωινό τώρα."]
+    },
+    "checkback": {
+      "en": ["Have you finished breakfast?", "Is your tummy full?"],
+      "de": ["Bist du fertig mit Frühstücken?", "Ist dein Bauch voll?"],
+      "gsw": ["Bisch fertig mit Zmorge?", "Isch din Buuch voll?"],
+      "el": ["Τελείωσες το πρωινό σου;", "Γέμισε η κοιλίτσα σου;"]
+    },
+    "notyet": {
+      "en": ["Okay, keep eating. Not too slow!", "A few more bites, please."],
+      "de": ["Okay, iss weiter. Nicht zu langsam!", "Noch ein paar Bissen, bitte."],
+      "gsw": ["Okay, iss wiiter. Nöd z langsam!", "No es paar Biss, bitte."],
+      "el": ["Εντάξει, συνέχισε να τρως. Όχι πολύ αργά!", "Λίγες μπουκιές ακόμα, σε παρακαλώ."]
+    },
+    "welldone": {
+      "en": ["Yum! Breakfast done.", "Great, you're full of energy now!"],
+      "de": ["Mmh! Frühstück geschafft.", "Super, jetzt hast du viel Energie!"],
+      "gsw": ["Mmh! Zmorge gschafft.", "Super, jetzt häsch vill Energie!"],
+      "el": ["Νόστιμα! Το πρωινό τελείωσε.", "Τέλεια, τώρα έχεις πολλή ενέργεια!"]
+    }
+  },
+  "teeth": {
+    "reminder": {
+      "en": ["Time to brush your teeth.", "Toothbrush time! Brush brush brush.", "Let's make your teeth shiny and clean."],
+      "de": ["Zeit zum Zähneputzen.", "Zahnbürsten-Zeit! Schrubb, schrubb, schrubb.", "Jetzt machen wir die Zähne blitzblank."],
+      "gsw": ["Ziit zum Zäändputze.", "Zahbürschte-Ziit! Schrubb, schrubb, schrubb.", "Bitte vergiss nöd, d Zää z putze."],
+      "el": ["Ώρα να πλύνεις τα δόντια σου.", "Ώρα για οδοντόβουρτσα! Τρίψε, τρίψε, τρίψε.", "Ας κάνουμε τα δόντια σου να λάμπουν."]
+    },
+    "checkback": {
+      "en": ["Did you brush your teeth?", "Are your teeth nice and clean?"],
+      "de": ["Hast du dir die Zähne geputzt?", "Sind deine Zähne schön sauber?"],
+      "gsw": ["Häsch d Zää putzt?", "Sind dini Zää schön suuber?"],
+      "el": ["Έπλυνες τα δόντια σου;", "Είναι καθαρά τα δοντάκια σου;"]
+    },
+    "notyet": {
+      "en": ["Okay. Brush your teeth now, please.", "The toothbrush is waiting for you."],
+      "de": ["Okay. Putz dir jetzt bitte die Zähne.", "Die Zahnbürste wartet auf dich."],
+      "gsw": ["Okay. Putz jetzt bitte d Zää.", "D Zahbürschte wartet uf di."],
+      "el": ["Εντάξει. Πλύνε τα δόντια σου τώρα, σε παρακαλώ.", "Η οδοντόβουρτσα σε περιμένει."]
+    },
+    "welldone": {
+      "en": ["Sparkly teeth! Well done.", "Great job, your teeth are clean!"],
+      "de": ["Glitzerzähne! Gut gemacht.", "Super, deine Zähne sind sauber!"],
+      "gsw": ["Glitzerzää! Guet gmacht.", "Super, dini Zää sind suuber!"],
+      "el": ["Λαμπερά δόντια! Μπράβο.", "Τέλεια, τα δόντια σου είναι καθαρά!"]
+    }
+  },
+  "znueni": {
+    "reminder": {
+      "en": ["Pack your snack box.", "Don't forget your snack for school!", "Snack box into the school bag, please."],
+      "de": ["Pack deine Znüni-Box ein.", "Vergiss deinen Znüni nicht!", "Die Znüni-Box kommt in den Schulsack, bitte."],
+      "gsw": ["Pack dis Znüni ii.", "Vergiss dis Znüni nöd!", "S Znüni-Böxli chunnt i de Schuelsack, bitte."],
+      "el": ["Βάλε το κολατσιό σου στην τσάντα.", "Μην ξεχάσεις το κολατσιό σου για το σχολείο!", "Το κουτί με το κολατσιό μέσα στη σχολική τσάντα, σε παρακαλώ."]
+    },
+    "checkback": {
+      "en": ["Is your snack in your bag?", "Did you pack your snack box?"],
+      "de": ["Ist dein Znüni im Schulsack?", "Hast du deine Znüni-Box eingepackt?"],
+      "gsw": ["Isch dis Znüni im Schuelsack?", "Häsch dis Znüni-Böxli iipackt?"],
+      "el": ["Είναι το κολατσιό στην τσάντα σου;", "Έβαλες το κουτί με το κολατσιό;"]
+    },
+    "notyet": {
+      "en": ["Okay. Pack your snack now, please.", "Your snack wants to come to school too!"],
+      "de": ["Okay. Pack jetzt bitte deinen Znüni ein.", "Dein Znüni will auch mit in die Schule!"],
+      "gsw": ["Okay. Pack jetzt bitte dis Znüni ii.", "Dis Znüni wott au mit i d Schuel!"],
+      "el": ["Εντάξει. Βάλε το κολατσιό σου τώρα, σε παρακαλώ.", "Και το κολατσιό σου θέλει να έρθει στο σχολείο!"]
+    },
+    "welldone": {
+      "en": ["Snack is packed. Well done!", "Great, you won't be hungry at break time."],
+      "de": ["Znüni ist eingepackt. Gut gemacht!", "Super, in der Pause hast du keinen Hunger."],
+      "gsw": ["S Znüni isch iipackt. Guet gmacht!", "Super, i de Pause häsch kei Hunger."],
+      "el": ["Το κολατσιό είναι έτοιμο. Μπράβο!", "Τέλεια, δεν θα πεινάσεις στο διάλειμμα."]
+    }
+  },
+  "swim": {
+    "reminder": {
+      "en": ["Today is swimming day. Pack your swim gear.", "Swimsuit and towel into the bag, please.", "Don't forget your swimming things today!"],
+      "de": ["Heute ist Schwimmtag. Pack deine Schwimmsachen ein.", "Badehose und Tuch in die Tasche, bitte.", "Vergiss heute deine Schwimmsachen nicht!"],
+      "gsw": ["Hüt isch Schwümmtag. Pack dini Schwümmsache ii.", "Badhose und Tüechli i d Täsche, bitte.", "Vergiss hüt dini Schwümmsache nöd!"],
+      "el": ["Σήμερα έχει κολύμπι. Ετοίμασε τα πράγματα για την πισίνα.", "Μαγιό και πετσέτα στην τσάντα, σε παρακαλώ.", "Μην ξεχάσεις τα πράγματα για το κολύμπι σήμερα!"]
+    },
+    "checkback": {
+      "en": ["Is your swim gear packed?", "Do you have your swimsuit and towel?"],
+      "de": ["Sind deine Schwimmsachen eingepackt?", "Hast du Badehose und Tuch?"],
+      "gsw": ["Sind dini Schwümmsache iipackt?", "Häsch Badhose und Tüechli?"],
+      "el": ["Ετοίμασες τα πράγματα για το κολύμπι;", "Έχεις μαγιό και πετσέτα;"]
+    },
+    "notyet": {
+      "en": ["Okay. Pack your swim gear now, please.", "The pool is waiting. Pack your things!"],
+      "de": ["Okay. Pack jetzt bitte deine Schwimmsachen.", "Das Schwimmbad wartet. Pack deine Sachen!"],
+      "gsw": ["Okay. Pack jetzt bitte dini Schwümmsache.", "D Badi wartet. Pack dini Sache!"],
+      "el": ["Εντάξει. Ετοίμασε τα πράγματα για το κολύμπι τώρα.", "Η πισίνα περιμένει. Ετοίμασε τα πράγματά σου!"]
+    },
+    "welldone": {
+      "en": ["Swim gear packed. Have fun in the water!", "Well done, ready to swim!"],
+      "de": ["Schwimmsachen eingepackt. Viel Spass im Wasser!", "Gut gemacht, bereit zum Schwimmen!"],
+      "gsw": ["Schwümmsache iipackt. Vill Spass im Wasser!", "Guet gmacht, parat zum Schwümme!"],
+      "el": ["Έτοιμα τα πράγματα για το κολύμπι. Καλή διασκέδαση στο νερό!", "Μπράβο, έτοιμος για κολύμπι!"]
+    }
+  },
+  "shoes": {
+    "reminder": {
+      "en": ["Shoes and jacket on, please.", "Time for your shoes!", "Let's put on shoes and jacket."],
+      "de": ["Schuhe und Jacke anziehen, bitte.", "Zeit für die Schuhe!", "Jetzt ziehen wir Schuhe und Jacke an."],
+      "gsw": ["Schue und Jagge aalege, bitte.", "Ziit für d Schue!", "Jetzt leged mer Schue und Jagge aa."],
+      "el": ["Παπούτσια και μπουφάν, σε παρακαλώ.", "Ώρα για τα παπούτσια!", "Ας φορέσουμε παπούτσια και μπουφάν."]
+    },
+    "checkback": {
+      "en": ["Are your shoes on?", "Do you have your shoes and jacket on?"],
+      "de": ["Hast du die Schuhe an?", "Hast du Schuhe und Jacke an?"],
+      "gsw": ["Häsch d Schue aa?", "Häsch Schue und Jagge aa?"],
+      "el": ["Φόρεσες τα παπούτσια σου;", "Φόρεσες παπούτσια και μπουφάν;"]
+    },
+    "notyet": {
+      "en": ["Quick, shoes on now, please.", "Your shoes are waiting by the door."],
+      "de": ["Schnell, jetzt bitte Schuhe an.", "Deine Schuhe warten bei der Tür."],
+      "gsw": ["Schnäll, jetzt bitte Schue aa.", "Dini Schue warted bi de Türe."],
+      "el": ["Γρήγορα, φόρεσε τα παπούτσια σου τώρα.", "Τα παπούτσια σου περιμένουν στην πόρτα."]
+    },
+    "welldone": {
+      "en": ["Shoes on. Almost ready!", "Great, you're ready to go!"],
+      "de": ["Schuhe an. Fast bereit!", "Super, du bist bereit!"],
+      "gsw": ["Schue aa. Fascht parat!", "Super, du bisch parat!"],
+      "el": ["Παπούτσια φορεμένα. Σχεδόν έτοιμος!", "Τέλεια, είσαι έτοιμος να φύγεις!"]
+    }
+  },
+  "door": {
+    "reminder": {
+      "en": ["Time to go! Out the door.", "Bag on your back, off to school!", "Let's go, the day is waiting!"],
+      "de": ["Zeit zu gehen! Ab zur Tür.", "Schulsack auf den Rücken, ab in die Schule!", "Los geht's, der Tag wartet!"],
+      "gsw": ["Ziit zum Gah! Ab zur Türe.", "Schuelsack uf de Rugge, ab i d Schuel!", "Los gahts, de Tag wartet!"],
+      "el": ["Ώρα να φύγεις! Έξω από την πόρτα.", "Τσάντα στην πλάτη, και φύγαμε για το σχολείο!", "Πάμε, η μέρα σε περιμένει!"]
+    },
+    "welldone": {
+      "en": ["Have a great day!", "Bye bye, have fun at school!"],
+      "de": ["Hab einen schönen Tag!", "Tschüss, viel Spass in der Schule!"],
+      "gsw": ["En schöne Tag!", "Tschüss, vill Spass i de Schuel!"],
+      "el": ["Να έχεις μια υπέροχη μέρα!", "Γεια σου, καλά να περάσεις στο σχολείο!"]
+    }
+  },
+  "late": {
+    "reminder": {
+      "en": ["We're late. Quick, out the door!", "Hurry up, it's time to leave now.", "Time's up! Let's go, go, go!"],
+      "de": ["Wir sind spät dran. Schnell, ab zur Tür!", "Beeil dich, wir müssen jetzt los.", "Die Zeit ist um! Los, los, los!"],
+      "gsw": ["Mir sind spaat dra. Schnäll, ab zur Türe!", "Mach vorwärts, mir müend jetzt gah.", "D Ziit isch um! Los, los, los!"],
+      "el": ["Αργήσαμε. Γρήγορα, έξω από την πόρτα!", "Βιάσου, πρέπει να φύγουμε τώρα.", "Τέλος ο χρόνος! Πάμε, πάμε, πάμε!"]
+    }
+  },
+  "star": {
+    "welldone": {
+      "en": ["You did it! You earned a star!", "Wow, all done on time! Here's your star.", "Super! One more star for you!"],
+      "de": ["Geschafft! Du hast einen Stern verdient!", "Wow, alles rechtzeitig! Hier ist dein Stern.", "Super! Noch ein Stern für dich!"],
+      "gsw": ["Gschafft! Du häsch en Stärn verdient!", "Wow, alles rächtziitig! Da isch din Stärn.", "Super, alles gschafft! No en Stärn für di!"],
+      "el": ["Τα κατάφερες! Κέρδισες ένα αστέρι!", "Ουάου, όλα στην ώρα τους! Να το αστέρι σου.", "Τέλεια! Ακόμα ένα αστέρι για σένα!"]
+    }
+  }
+}

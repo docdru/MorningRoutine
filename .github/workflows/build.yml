@@ -1,0 +1,60 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Signing key (from repository secrets, if set)
+        env:
+          MR_KEYSTORE_B64: ${{ secrets.MR_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$MR_KEYSTORE_B64" ]; then
+            echo "$MR_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "MR_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          else
+            echo "No signing secret: the release APK is signed with a throwaway debug key."
+          fi
+
+      - name: Unit tests and APK
+        env:
+          MR_KEYSTORE_PASSWORD: ${{ secrets.MR_KEYSTORE_PASSWORD }}
+          MR_KEY_ALIAS: ${{ secrets.MR_KEY_ALIAS }}
+          MR_KEY_PASSWORD: ${{ secrets.MR_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/MorningRoutine-${GITHUB_RUN_NUMBER}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MorningRoutine-apk
+          path: out/*.apk
+
+      - name: Publish "latest" release (main only)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest out/*.apk --prerelease --title "Latest build #${GITHUB_RUN_NUMBER}" \
+            --notes "Built from ${GITHUB_SHA}. Download the APK below and open it on the tablet to install."

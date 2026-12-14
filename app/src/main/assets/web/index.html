@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morning Routine · Settings</title>
+<style>
+  :root { --red:#d23c32; --ink:#2b2b33; --bg:#f3eee4; --card:#fff; --muted:#6b6b75; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:16px 20px; background:var(--card); border-bottom:1px solid #e6e1d8; display:flex; gap:12px; align-items:center; position:sticky; top:0; z-index:2; }
+  header h1 { font-size:20px; margin:0; flex:1; }
+  main { max-width:980px; margin:0 auto; padding:16px; }
+  section { background:var(--card); border-radius:16px; padding:16px 18px; margin:12px 0; }
+  h2 { font-size:18px; margin:0 0 10px; }
+  table { border-collapse:collapse; width:100%; }
+  td, th { padding:6px 6px; text-align:left; border-bottom:1px solid #f0ece4; vertical-align:middle; }
+  th { font-weight:600; font-size:14px; color:var(--muted); }
+  input[type=time], input[type=number], input[type=text], input[type=date], select, textarea { font:inherit; padding:6px 8px; border:1px solid #d9d3c7; border-radius:8px; background:#fff; }
+  input[type=number] { width:72px; }
+  textarea { width:100%; min-height:80px; }
+  button { font:inherit; padding:8px 14px; border-radius:10px; border:1px solid #d9d3c7; background:#fff; cursor:pointer; }
+  button.primary { background:var(--red); border-color:var(--red); color:#fff; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .muted { color:var(--muted); font-size:14px; }
+  .days label { margin-right:6px; font-size:14px; white-space:nowrap; }
+  .icon { font-size:24px; }
+  #login { max-width:360px; margin:15vh auto; text-align:center; }
+  #login input { font-size:28px; width:160px; text-align:center; letter-spacing:8px; }
+  .off { color:var(--muted); }
+  #msg { font-size:14px; }
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>🔒</h1>
+  <p>Parent PIN</p>
+  <input id="pin" type="password" inputmode="numeric" maxlength="4" autofocus>
+  <p><button class="primary" onclick="login()">OK</button></p>
+  <p id="loginMsg" class="muted"></p>
+</div>
+
+<div id="app" hidden>
+<header>
+  <h1>☀️ Morning Routine</h1>
+  <span id="msg" class="muted"></span>
+  <button class="primary" onclick="save()">Save</button>
+</header>
+<main>
+  <section>
+    <h2>Next two weeks</h2>
+    <div id="status" class="muted">…</div>
+  </section>
+
+  <section>
+    <h2>Wake and leave times</h2>
+    <p class="muted">Weekends are off by default. Turn on a single day under "Special days".</p>
+    <table id="week"></table>
+  </section>
+
+  <section>
+    <h2>Routine steps</h2>
+    <p class="muted">Minutes are counted back from leave time. "Ask after" = minutes until the "done?" question (0 = never). No days ticked = every routine day.</p>
+    <table id="steps"></table>
+    <p><button onclick="addStep()">+ Add step</button></p>
+  </section>
+
+  <section>
+    <h2>Special days</h2>
+    <table id="oneoffs"></table>
+    <div class="row" style="margin-top:8px">
+      <input type="date" id="ooDate">
+      <select id="ooKind">
+        <option value="skip">Skip</option>
+        <option value="on">Turn on (wake – leave)</option>
+        <option value="leave">Different leave time</option>
+      </select>
+      <input type="time" id="ooWake" value="07:00" title="wake">
+      <input type="time" id="ooLeave" value="07:50" title="leave">
+      <button onclick="addOneOff()">Add</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Holidays</h2>
+    <div class="row">
+      <label>Municipality <input type="text" id="municipality"></label>
+      <label><input type="checkbox" id="holidaysEnabled"> Off in school holidays</label>
+      <label><input type="checkbox" id="publicHolidaysEnabled"> Off on public holidays (ZH)</label>
+    </div>
+    <table id="holidays" style="margin-top:8px"></table>
+    <p class="muted">Add ranges, one per line, e.g. <code>Herbstferien 05.10.2026 - 16.10.2026</code> or <code>2026-10-05 2026-10-16 Herbstferien</code>. The Excel import is on the tablet.</p>
+    <textarea id="holidayPaste"></textarea>
+    <p><button onclick="addHolidays()">Add ranges</button></p>
+  </section>
+
+  <section>
+    <h2>Sound, voice and stars</h2>
+    <table>
+      <tr><td>Routine volume</td><td><input type="range" id="volumePercent" min="0" max="100"> <span id="volLabel"></span></td></tr>
+      <tr><td>Sunrise melody (minutes)</td><td><input type="number" id="wakeSceneMinutes" min="0" max="30"></td></tr>
+      <tr><td>Voice languages</td><td class="days" id="langs"></td></tr>
+      <tr><td>Mix languages at random</td><td><input type="checkbox" id="mixLanguages"></td></tr>
+      <tr><td>Ask again after "not yet" (min)</td><td><input type="number" id="checkBackRepeatMinutes" min="1" max="10"></td></tr>
+      <tr><td>Ask again at most</td><td><input type="number" id="checkBackMaxRepeats" min="0" max="5"></td></tr>
+      <tr><td>Running-late screen (min)</td><td><input type="number" id="lateMaxMinutes" min="5" max="60"></td></tr>
+      <tr><td>Stars for a treat</td><td><input type="number" id="starGoal" min="1" max="30"></td></tr>
+      <tr><td>Treat icon</td><td><input type="text" id="treatIcon" style="width:60px"></td></tr>
+      <tr><td>Menu language (tablet)</td><td><select id="uiLanguage"><option value="">Tablet default</option><option value="en">English</option><option value="de">Deutsch</option><option value="el">Ελληνικά</option></select></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <details>
+      <summary>Advanced: all settings as JSON</summary>
+      <textarea id="raw" style="min-height:300px;font-family:ui-monospace,monospace;font-size:13px"></textarea>
+      <p><button onclick="loadRaw()">Apply JSON to the form</button></p>
+    </details>
+  </section>
+</main>
+</div>
+
+<script>
+const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const LANGS = { en: "English", de: "Deutsch", gsw: "Züritüütsch", el: "Ελληνικά" };
+const ICONS = ["👕","🥣","🪥","🍎","👟","🚪","🏊","🎒","🧥","🧢","🧤","🚽","🧼","💧","📚","🎻","⚽","🥾","☔","🍞","🥛","💊","🛏️","🧦","🚲"];
+const NAMES = { dressed:"Get dressed", breakfast:"Breakfast", teeth:"Brush teeth", znueni:"Pack Znüni", shoes:"Shoes and jacket", door:"Out the door", swim:"Swim gear" };
+let PIN = "", S = null;
+
+const $ = id => document.getElementById(id);
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { "X-PIN": PIN, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) throw new Error("Wrong PIN");
+  if (r.status === 429) throw new Error("Too many tries. Wait a minute.");
+  if (!r.ok) throw new Error("Error " + r.status);
+  return r.json();
+}
+
+async function login() {
+  PIN = $("pin").value;
+  try {
+    S = await api("GET", "/api/settings");
+    $("login").hidden = true; $("app").hidden = false;
+    render(); status();
+  } catch (e) { $("loginMsg").textContent = e.message; }
+}
+$("pin").addEventListener("keyup", e => { if (e.key === "Enter" || $("pin").value.length === 4) login(); });
+
+async function status() {
+  const st = await api("GET", "/api/status");
+  const off = { WEEKDAY_OFF: "off", SKIPPED: "skipped", SCHOOL_HOLIDAY: "school holidays", PUBLIC_HOLIDAY: "public holiday" };
+  $("status").innerHTML = `⭐ ${st.stars} · streak ${st.streak}<br>` + st.days.map(d => {
+    const day = new Date(d.date + "T12:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+    return d.off === "NONE" ? `<b>${day}</b> ☀️ ${d.wake} → 🚪 ${d.leave}` : `<span class="off">${day} ${off[d.off] || d.off}</span>`;
+  }).join(" · ");
+}
+
+function render() {
+  // week
+  let h = "<tr><th></th><th>On</th><th>Wake</th><th>Leave</th></tr>";
+  for (let d = 1; d <= 7; d++) {
+    const w = S.week[d];
+    h += `<tr><td>${DAYS[d]}</td><td><input type="checkbox" ${w.enabled ? "checked" : ""} onchange="S.week[${d}].enabled=this.checked"></td>
+      <td><input type="time" value="${hhmm(w.wake)}" onchange="S.week[${d}].wake=mins(this.value)"></td>
+      <td><input type="time" value="${hhmm(w.leave)}" onchange="S.week[${d}].leave=mins(this.value)"></td></tr>`;
+  }
+  $("week").innerHTML = h;
+  // steps
+  h = "<tr><th>On</th><th>Icon</th><th>Step</th><th>Min before</th><th>Ask after</th><th>Days</th><th></th></tr>";
+  S.steps.forEach((s, i) => {
+    const icons = ICONS.map(ic => `<option ${ic === s.icon ? "selected" : ""}>${ic}</option>`).join("");
+    const days = [1,2,3,4,5,6,7].map(d => `<label><input type="checkbox" ${s.weekdays.includes(d) ? "checked" : ""} onchange="toggleDay(${i},${d},this.checked)">${DAYS[d].slice(0,2)}</label>`).join("");
+    const name = NAMES[s.id] ? esc(NAMES[s.id]) : `<input type="text" value="${esc(s.label)}" placeholder="name (spoken)" onchange="S.steps[${i}].label=this.value">`;
+    h += `<tr><td><input type="checkbox" ${s.enabled ? "checked" : ""} onchange="S.steps[${i}].enabled=this.checked"></td>
+      <td><select class="icon" onchange="S.steps[${i}].icon=this.value">${icons}</select></td>
+      <td>${name}</td>
+      <td><input type="number" min="0" max="90" value="${s.minutesBefore}" onchange="S.steps[${i}].minutesBefore=+this.value"></td>
+      <td><input type="number" min="0" max="30" value="${s.checkBackAfter}" onchange="S.steps[${i}].checkBackAfter=+this.value"></td>
+      <td class="days">${days}</td>
+      <td>${NAMES[s.id] ? "" : `<button onclick="S.steps.splice(${i},1);render()">✕</button>`}</td></tr>`;
+  });
+  $("steps").innerHTML = h;
+  // one-offs
+  const kinds = { skip: "⏸ skip", on: "▶ on", leave: "🚪 leave" };
+  $("oneoffs").innerHTML = S.oneOffs.slice().sort((a, b) => a.date.localeCompare(b.date)).map(o =>
+    `<tr><td>${o.date}</td><td>${kinds[o.kind] || o.kind}</td><td>${o.wake != null && o.kind === "on" ? hhmm(o.wake) + " – " : ""}${o.leave != null ? hhmm(o.leave) : ""}</td>
+     <td><button onclick="S.oneOffs=S.oneOffs.filter(x=>x!==S.oneOffs[${S.oneOffs.indexOf(o)}]);render()">✕</button></td></tr>`).join("") || `<tr><td class="muted">none</td></tr>`;
+  // holidays
+  $("municipality").value = S.municipality;
+  $("holidaysEnabled").checked = S.holidaysEnabled;
+  $("publicHolidaysEnabled").checked = S.publicHolidaysEnabled;
+  $("holidays").innerHTML = S.schoolHolidays.map((r, i) =>
+    `<tr><td><input type="checkbox" ${r.enabled ? "checked" : ""} onchange="S.schoolHolidays[${i}].enabled=this.checked"></td><td>${r.from} – ${r.to}</td><td>${esc(r.name)}</td>
+     <td><button onclick="S.schoolHolidays.splice(${i},1);render()">✕</button></td></tr>`).join("") || `<tr><td class="muted">no school holidays yet</td></tr>`;
+  // other
+  for (const k of ["wakeSceneMinutes", "checkBackRepeatMinutes", "checkBackMaxRepeats", "lateMaxMinutes", "starGoal", "volumePercent"]) $(k).value = S[k];
+  $("volLabel").textContent = S.volumePercent + "%";
+  $("mixLanguages").checked = S.mixLanguages;
+  $("treatIcon").value = S.treatIcon;
+  $("uiLanguage").value = S.uiLanguage;
+  $("langs").innerHTML = Object.entries(LANGS).map(([k, v]) =>
+    `<label><input type="checkbox" ${S.voiceLanguages.includes(k) ? "checked" : ""} onchange="toggleLang('${k}',this.checked)"> ${v}</label>`).join("");
+  $("raw").value = JSON.stringify(S, null, 2);
+}
+
+function toggleDay(i, d, on) {
+  const w = new Set(S.steps[i].weekdays); on ? w.add(d) : w.delete(d); S.steps[i].weekdays = [...w].sort();
+}
+function toggleLang(k, on) {
+  const s = new Set(S.voiceLanguages); on ? s.add(k) : s.delete(k); if (s.size === 0) s.add(k); S.voiceLanguages = [...s]; render();
+}
+function addStep() {
+  S.steps.push({ id: "custom-" + Date.now(), icon: "🎒", minutesBefore: 20, enabled: true, checkBackAfter: 0, weekdays: [], label: "" });
+  render();
+}
+function addOneOff() {
+  const date = $("ooDate").value; if (!date) return;
+  const kind = $("ooKind").value;
+  const o = { date, kind };
+  if (kind !== "skip") { o.wake = mins($("ooWake").value); o.leave = mins($("ooLeave").value); }
+  S.oneOffs = S.oneOffs.filter(x => x.date !== date).concat([o]);
+  render();
+}
+function addHolidays() {
+  const out = [];
+  for (const line of $("holidayPaste").value.split("\n")) {
+    let m = line.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})?\s*(?:-|–|—|bis)\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
+    let from, to, rest = line;
+    if (m) {
+      const y2 = +m[6] < 100 ? 2000 + +m[6] : +m[6];
+      const y1 = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : (+m[2] > +m[5] ? y2 - 1 : y2);
+      from = `${y1}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
+      to = `${y2}-${String(m[5]).padStart(2, "0")}-${String(m[4]).padStart(2, "0")}`;
+      rest = line.replace(m[0], "");
+    } else if ((m = line.match(/(\d{4}-\d{2}-\d{2})\s*(?:-|–|—|bis|\s)\s*(\d{4}-\d{2}-\d{2})/))) {
+      from = m[1]; to = m[2]; rest = line.replace(m[0], "");
+    }
+    if (from && to && to >= from) out.push({ from, to, name: rest.replace(/^[\s:;,\-]+|[\s:;,\-]+$/g, ""), enabled: true });
+  }
+  S.schoolHolidays = S.schoolHolidays.concat(out).sort((a, b) => a.from.localeCompare(b.from));
+  $("holidayPaste").value = "";
+  render();
+}
+function loadRaw() {
+  try { S = JSON.parse($("raw").value); render(); } catch (e) { alert("Invalid JSON: " + e.message); }
+}
+function collect() {
+  S.municipality = $("municipality").value;
+  S.holidaysEnabled = $("holidaysEnabled").checked;
+  S.publicHolidaysEnabled = $("publicHolidaysEnabled").checked;
+  for (const k of ["wakeSceneMinutes", "checkBackRepeatMinutes", "checkBackMaxRepeats", "lateMaxMinutes", "starGoal", "volumePercent"]) S[k] = +$(k).value;
+  S.mixLanguages = $("mixLanguages").checked;
+  S.treatIcon = $("treatIcon").value || "🎁";
+  S.uiLanguage = $("uiLanguage").value;
+}
+$("volumePercent").addEventListener("input", e => $("volLabel").textContent = e.target.value + "%");
+async function save() {
+  collect();
+  try {
+    S = await api("PUT", "/api/settings", S);
+    render(); status();
+    $("msg").textContent = "Saved ✓ " + new Date().toLocaleTimeString();
+  } catch (e) { $("msg").textContent = e.message; }
+}
+</script>
+</body>
+</html>
