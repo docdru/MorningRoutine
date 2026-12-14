@@ -98,7 +98,7 @@ def chatterbox(text, cfg):
     global _chatterbox
     import subprocess
     import tempfile
-    import torchaudio
+    import wave
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     if _chatterbox is None:
         import torch
@@ -108,7 +108,13 @@ def chatterbox(text, cfg):
     with tempfile.TemporaryDirectory() as tmp:
         w = Path(tmp) / "a.wav"
         m = Path(tmp) / "a.mp3"
-        torchaudio.save(str(w), wav, _chatterbox.sr)
+        # Write 16-bit PCM with the standard library (torchaudio.save needs extra codecs).
+        pcm = (wav.squeeze().clamp(-1, 1) * 32767).to(dtype=__import__("torch").int16).cpu().numpy().tobytes()
+        with wave.open(str(w), "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(_chatterbox.sr)
+            f.writeframes(pcm)
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(w), "-b:a", "96k", str(m)], check=True)
         return m.read_bytes()
 
@@ -117,17 +123,28 @@ PROVIDERS = {"mistral": mistral, "suisse": suisse, "elevenlabs": elevenlabs, "ch
 
 
 def list_voices(provider):
+    """Prints one line per voice: id, name, languages, gender (and the raw JSON for other providers)."""
     if provider == "mistral":
-        raw, _ = http("GET", "https://api.mistral.ai/v1/audio/voices?limit=200",
-                      {"Authorization": "Bearer " + key("MISTRAL_API_KEY")})
-    elif provider == "suisse":
+        token, rows = None, []
+        while True:
+            url = "https://api.mistral.ai/v2/audio/voices?limit=100" + (f"&page_token={token}" if token else "")
+            raw, _ = http("GET", url, {"Authorization": "Bearer " + key("MISTRAL_API_KEY")})
+            data = json.loads(raw)
+            rows += data.get("data", [])
+            token = data.get("next_page_token")
+            if not token:
+                break
+        for v in rows:
+            print(f"{v.get('slug') or v.get('id')}\t{v.get('name')}\t{','.join(v.get('languages') or [])}\t{v.get('gender') or ''}\t{v.get('type')}")
+        return
+    if provider == "suisse":
         raw, _ = http("GET", "https://api.suisse-speech.ch/v1/tts/voices", {"X-API-Key": key("SUISSE_SPEECH_API_KEY")})
     elif provider == "elevenlabs":
-        raw, _ = http("GET", "https://api.elevenlabs.io/v2/voices?page_size=100&search=greek",
+        raw, _ = http("GET", "https://api.elevenlabs.io/v2/voices?page_size=100",
                       {"xi-api-key": key("ELEVENLABS_API_KEY")})
     else:
         sys.exit("unknown provider")
-    print(json.dumps(json.loads(raw), indent=2, ensure_ascii=False)[:20000])
+    print(json.dumps(json.loads(raw), indent=1, ensure_ascii=False)[:20000])
 
 
 # ---- library -----------------------------------------------------------------------------

@@ -51,7 +51,8 @@ jobs:
           for p in mistral suisse elevenlabs; do
             echo "## $p" >> "$GITHUB_STEP_SUMMARY"
             echo '```json' >> "$GITHUB_STEP_SUMMARY"
-            python3 tools/voicegen/generate.py --list-voices "$p" >> "$GITHUB_STEP_SUMMARY" 2>&1 || echo "(failed, is the key set?)" >> "$GITHUB_STEP_SUMMARY"
+            # Also printed to the log. Voice lists hold no secrets.
+            python3 tools/voicegen/generate.py --list-voices "$p" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || echo "(failed, is the key set?)" | tee -a "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           done
 
