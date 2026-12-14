@@ -11,9 +11,9 @@
   "dressed": {
     "reminder": {
       "en": ["Time to get dressed.", "Clothes on! Let's get dressed now.", "Can you get dressed all by yourself? Let's go!"],
-      "de": ["Zeit zum Anziehen.", "Kleider an! Jetzt ziehen wir uns an.", "Kannst du dich ganz allein anziehen? Los geht's!"],
+      "de": ["Zeit zum Anziehen.", "Kleider an! Jetzt ziehen wir uns an.", "Jetzt machen wir uns bereit für den Tag. Los geht's!"],
       "gsw": ["Ziit zum Aalege.", "Chleider aa! Jetzt leged mer eus aa.", "Chasch di ganz elei aalege? Los gahts!"],
-      "el": ["Ώρα να ντυθείς.", "Ρούχα! Ας ντυθούμε τώρα.", "Μπορείς να ντυθείς μόνος σου; Πάμε!"]
+      "el": ["Ώρα να ντυθείς.", "Ώρα να ετοιμαστείς για το σχολείο!", "Ετοιμάσου για τη μέρα. Πάμε!"]
     },
     "checkback": {
       "en": ["Are you dressed?", "Do you have your clothes on?"],
@@ -23,7 +23,7 @@
     },
     "notyet": {
       "en": ["Okay. Get dressed now, please.", "Nearly there. Put your clothes on."],
-      "de": ["Okay. Zieh dich jetzt bitte an.", "Fast geschafft. Zieh deine Kleider an."],
+      "de": ["Okay. Zieh dich jetzt bitte an.", "Fast geschafft. Mach dich fertig für die Schule."],
       "gsw": ["Okay. Leg di jetzt bitte aa.", "Fascht gschafft. Leg dini Chleider aa."],
       "el": ["Εντάξει. Ντύσου τώρα, σε παρακαλώ.", "Σχεδόν. Φόρεσε τα ρούχα σου."]
     },
