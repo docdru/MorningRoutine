@@ -9,7 +9,7 @@ Pre-generates the app's sentence library into MP3 files, once.
 
 Keys come from environment variables or tools/voicegen/.env (git-ignored):
 MISTRAL_API_KEY, SUISSE_SPEECH_API_KEY, ELEVENLABS_API_KEY.
-Only standard library modules are used.
+Only standard library modules are used, except for the optional local Chatterbox provider.
 """
 import argparse
 import base64
@@ -89,7 +89,31 @@ def elevenlabs(text, cfg):
     return raw
 
 
-PROVIDERS = {"mistral": mistral, "suisse": suisse, "elevenlabs": elevenlabs}
+_chatterbox = None
+
+
+def chatterbox(text, cfg):
+    """Free, local, open-source (MIT) Chatterbox Multilingual with its built-in default voice.
+    Needs `pip install chatterbox-tts` and ffmpeg. No reference clip is ever passed: no cloning."""
+    global _chatterbox
+    import subprocess
+    import tempfile
+    import torchaudio
+    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+    if _chatterbox is None:
+        import torch
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        _chatterbox = ChatterboxMultilingualTTS.from_pretrained(device=device)
+    wav = _chatterbox.generate(text, language_id=cfg.get("language_id", "de"))
+    with tempfile.TemporaryDirectory() as tmp:
+        w = Path(tmp) / "a.wav"
+        m = Path(tmp) / "a.mp3"
+        torchaudio.save(str(w), wav, _chatterbox.sr)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(w), "-b:a", "96k", str(m)], check=True)
+        return m.read_bytes()
+
+
+PROVIDERS = {"mistral": mistral, "suisse": suisse, "elevenlabs": elevenlabs, "chatterbox": chatterbox}
 
 
 def list_voices(provider):
@@ -128,6 +152,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--list-voices", metavar="PROVIDER")
     ap.add_argument("--config", default=str(HERE / "voices.json"))
+    ap.add_argument("--try-voices", action="append", default=[], metavar="LANG=ID,ID",
+                    help="with --samples: generate the samples once per listed voice, to compare by ear")
     a = ap.parse_args()
 
     if a.list_voices:
@@ -135,6 +161,10 @@ def main():
         return
 
     cfg = json.loads(Path(a.config).read_text())
+    trials = {}
+    for t in a.try_voices:
+        lang, ids = t.split("=", 1)
+        trials[lang] = [v.strip() for v in ids.split(",") if v.strip()]
     counts, chars = {}, 0
     for step, kind, lang, i, text, langs in library():
         if a.lang and lang not in a.lang:
@@ -142,26 +172,38 @@ def main():
         c = cfg.get(lang)
         if not c:
             continue
-        if a.samples and counts.get(lang, 0) >= a.samples:
+        if a.samples and (i != 1 or kind not in ("reminder", "checkback", "welldone") or counts.get(lang, 0) >= a.samples):
             continue
-        if c.get("voice") == "SET_ME" and not a.dry_run:
+        if c.get("voice") == "SET_ME" and not a.dry_run and lang not in trials:
             sys.exit(f"Set a voice for '{lang}' in {a.config} first (see --list-voices).")
         # For Swiss German the source text can be the dialect draft (gsw) or the Standard German line (de).
         source = text
         if lang == "gsw" and c.get("source") == "de":
             source = langs["de"][i - 1]
-        out_dir = (HERE / "out/samples" / lang) if a.samples else (AUDIO / lang)
-        out = out_dir / f"{step}.{kind}.{i}.mp3"
         counts[lang] = counts.get(lang, 0) + 1
-        if out.exists() and not a.force:
-            continue
-        chars += len(source)
-        print(f"{lang} {out.name}: {source}")
-        if a.dry_run:
-            continue
-        audio = PROVIDERS[c["provider"]](source, c)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(audio)
+        voices = trials.get(lang) if a.samples and lang in trials else [c.get("voice")]
+        for voice in voices:
+            # A trial voice can name another provider: "chatterbox:default" or "mistral:<voice id>".
+            vc = dict(c, voice=voice)
+            if voice and ":" in voice and voice.split(":", 1)[0] in PROVIDERS:
+                prov, vid = voice.split(":", 1)
+                vc = dict(c, provider=prov, voice=vid, language_id=lang if lang != "gsw" else "de")
+                if prov != c["provider"]:
+                    vc.pop("model", None)
+            if a.samples:
+                out_dir = HERE / "out/samples" / lang / (voice.replace(":", "-") if lang in trials else "")
+            else:
+                out_dir = AUDIO / lang
+            out = out_dir / f"{step}.{kind}.{i}.mp3"
+            if out.exists() and not a.force:
+                continue
+            chars += len(source)
+            print(f"{lang} [{voice}] {out.name}: {source}")
+            if a.dry_run:
+                continue
+            audio = PROVIDERS[vc["provider"]](source, vc)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(audio)
     print(f"Done. {sum(counts.values())} lines considered, {chars} characters sent.")
 
 
