@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.morningroutine.PinScreen
 import app.morningroutine.R
+import app.morningroutine.RoutineControl
 import app.morningroutine.data.HolidayImport
 import app.morningroutine.data.LIBRARY_STEPS
 import app.morningroutine.data.OffReason
@@ -72,12 +73,15 @@ import app.morningroutine.web.WebServer
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
 enum class Tab(val label: Int, val icon: String) {
     WEEK(R.string.tab_week, "📅"),
     STEPS(R.string.tab_steps, "🪥"),
+    PREVIEW(R.string.tab_preview, "👀"),
     CALENDAR(R.string.tab_calendar, "🏖"),
     REWARDS(R.string.tab_rewards, "⭐"),
     SOUND(R.string.tab_sound, "🔊"),
@@ -120,9 +124,11 @@ fun SettingsScreen(onClose: () -> Unit) {
         Column(
             Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
         ) {
+            RunningRoutineCard()
             when (tab) {
                 Tab.WEEK -> WeekTab(s, update)
                 Tab.STEPS -> StepsTab(s, update)
+                Tab.PREVIEW -> PreviewTab(s)
                 Tab.CALENDAR -> CalendarTab(s, update)
                 Tab.REWARDS -> RewardsTab(s, update)
                 Tab.SOUND -> SoundTab(s, update)
@@ -132,6 +138,62 @@ fun SettingsScreen(onClose: () -> Unit) {
                 Tab.PIN -> PinTab(s, update)
             }
         }
+    }
+}
+
+/** Shown on every tab while a routine is on screen, so a parent can end it. */
+@Composable
+private fun RunningRoutineCard() {
+    val ctx = LocalContext.current
+    var running by remember { mutableStateOf(RoutineControl.isRunning) }
+    if (!running) return
+    SectionCard(stringResource(R.string.routine_running)) {
+        Hint(stringResource(R.string.stop_routine_hint))
+        Button(onClick = { RoutineControl.stop(ctx); running = false }) { Text(stringResource(R.string.stop_routine)) }
+    }
+}
+
+/** The routine for each of the next seven days, step by step, as the kid will see it. */
+@Composable
+private fun PreviewTab(s: Settings) {
+    Hint(stringResource(R.string.preview_hint))
+    Spacer(Modifier.height(8.dp))
+    val today = LocalDate.now()
+    for (i in 0L..6L) {
+        val date = today.plusDays(i)
+        val reason = Planner.offReason(date, s)
+        val title = dayName(date.dayOfWeek.value) + " · " + date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+        SectionCard(title) {
+            val offText = when (reason) {
+                OffReason.NONE -> null
+                OffReason.WEEKDAY_OFF -> stringResource(R.string.off_weekday)
+                OffReason.SKIPPED -> stringResource(R.string.off_skipped)
+                OffReason.SCHOOL_HOLIDAY -> stringResource(R.string.off_school) + " " + (Planner.schoolHoliday(date, s)?.name ?: "")
+                OffReason.PUBLIC_HOLIDAY -> stringResource(R.string.off_public) + " " + (Planner.publicHolidayName(date) ?: "")
+            }
+            if (offText != null) Text(offText, fontWeight = FontWeight.SemiBold)
+            // On holidays and skipped days, still show the usual routine, faded.
+            val plan = Planner.plan(date, s, ignoreOff = true) ?: return@SectionCard
+            val alpha = if (offText == null) 1f else 0.45f
+            fun t(d: java.time.LocalDateTime) = (d.hour * 60 + d.minute).hhmm()
+            val rows = buildList {
+                add(Triple(t(plan.wake), "☀️", stringResource(R.string.wake)))
+                plan.steps.forEachIndexed { idx, ps ->
+                    val end = plan.steps.getOrNull(idx + 1)?.start ?: plan.leave
+                    val mins = java.time.Duration.between(ps.start, end).toMinutes()
+                    add(Triple(t(ps.start), ps.step.icon, stepName(ps.step) + " · " + stringResource(R.string.preview_minutes, mins)))
+                }
+                add(Triple(t(plan.leave), "🚪", stringResource(R.string.leave)))
+            }
+            rows.forEach { (time, icon, label) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(time, Modifier.width(64.dp), fontWeight = FontWeight.SemiBold, color = Ink.copy(alpha = alpha))
+                    Text(icon, Modifier.width(40.dp), fontSize = 22.sp, color = Ink.copy(alpha = alpha))
+                    Text(label, color = Ink.copy(alpha = alpha))
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 

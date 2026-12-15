@@ -129,4 +129,10 @@
     <string name="optional">optional</string>
     <string name="open_app_info">App-Info öffnen</string>
     <string name="perm_restricted_hint">Wenn Android \"Zugriff verweigert\" oder \"Eingeschränkte Einstellung\" meldet: App-Info öffnen, oben rechts ⋮ antippen, \"Eingeschränkte Einstellungen zulassen\" wählen, bestätigen und hier nochmals Erlauben antippen. Android macht das bei Apps, die per APK-Datei installiert wurden. Auch ohne diese Berechtigung funktioniert der Wecker über die Vollbild-Benachrichtigung.</string>
+    <string name="tab_preview">Vorschau</string>
+    <string name="preview_hint">Die nächsten sieben Morgen, wie sie ablaufen, mit den Minuten pro Schritt. An freien Tagen ist die übliche Routine blass angezeigt.</string>
+    <string name="preview_minutes">%1$d Min.</string>
+    <string name="routine_running">Eine Routine läuft</string>
+    <string name="stop_routine">Routine beenden</string>
+    <string name="stop_routine_hint">Beendet sie sofort ohne Stern und stellt die Lautstärke zurück. Heute startet sie nicht mehr.</string>
 </resources>

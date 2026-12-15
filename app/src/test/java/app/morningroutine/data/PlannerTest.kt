@@ -93,4 +93,12 @@ class PlannerTest {
         assertNull(Planner.current(tue.atTime(8, 10), s))
         assertNull(Planner.current(LocalDate.of(2026, 12, 12).atTime(7, 30), s)) // Saturday
     }
+
+    @Test fun previewIgnoresHolidaysButNotDaysSwitchedOff() {
+        val tue = LocalDate.of(2026, 12, 8)
+        val skipped = s.copy(oneOffs = listOf(OneOff(tue.toString(), "skip")))
+        assertNull(Planner.plan(tue, skipped))
+        assertEquals(LocalDateTime.of(2026, 12, 8, 7, 50), Planner.plan(tue, skipped, ignoreOff = true)!!.leave)
+        assertNull(Planner.plan(LocalDate.of(2026, 12, 12), s, ignoreOff = true)) // Saturday is switched off
+    }
 }

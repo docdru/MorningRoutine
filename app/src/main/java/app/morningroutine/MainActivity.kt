@@ -88,7 +88,9 @@ class MainActivity : ComponentActivity() {
         Alarms.scheduleNext(this)
         // If a routine is running right now (e.g. the tablet was unlocked by hand), show it.
         val s = Store.get(this).settings.value
-        if (screen == Screen.HOME && s.setupDone && Planner.current(LocalDateTime.now(), s) != null) {
+        if (screen == Screen.HOME && s.setupDone && !RoutineControl.stoppedToday(this) &&
+            Planner.current(LocalDateTime.now(), s) != null
+        ) {
             startActivity(Intent(this, RoutineActivity::class.java))
         }
     }
