@@ -10,14 +10,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import app.morningroutine.alarm.Alarms
 import app.morningroutine.ui.AppTheme
 import app.morningroutine.ui.KidActions
 import app.morningroutine.ui.KidScreen
+import app.morningroutine.ui.hideSystemBars
 
 /** The routine itself: shown over the lock screen, screen kept on, system bars hidden. */
 class RoutineActivity : ComponentActivity(), KidActions {
@@ -34,10 +32,7 @@ class RoutineActivity : ComponentActivity(), KidActions {
         // Volume keys act on the alarm stream the routine plays on.
         volumeControlStream = AudioManager.STREAM_ALARM
         enableEdgeToEdge()
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
+        hideSystemBars()
         Alarms.clearNotification(this)
         isTest = intent.getBooleanExtra("test", false)
         engine = RoutineEngine(this, lifecycleScope, demo = isTest)
@@ -54,6 +49,16 @@ class RoutineActivity : ComponentActivity(), KidActions {
                 KidScreen(ui, this)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hideSystemBars()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
     override fun onNewIntent(intent: Intent) {

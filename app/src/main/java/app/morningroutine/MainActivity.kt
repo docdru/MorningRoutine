@@ -41,6 +41,7 @@ import app.morningroutine.ui.Gear
 import app.morningroutine.ui.Ink
 import app.morningroutine.ui.SettingsScreen
 import app.morningroutine.ui.SetupScreen
+import app.morningroutine.ui.hideSystemBars
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -55,6 +56,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        hideSystemBars()
         val store = Store.get(this)
         if (!store.settings.value.setupDone) screen = Screen.SETUP
         else if (intent.getBooleanExtra(EXTRA_PIN, false)) screen = Screen.PIN
@@ -83,8 +85,14 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_PIN, false) && Store.get(this).settings.value.setupDone) screen = Screen.PIN
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
+    }
+
     override fun onResume() {
         super.onResume()
+        hideSystemBars()
         Alarms.scheduleNext(this)
         // If a routine is running right now (e.g. the tablet was unlocked by hand), show it.
         val s = Store.get(this).settings.value
