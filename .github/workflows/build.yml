@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -29,6 +29,9 @@ jobs:
           if [ -n "$MR_KEYSTORE_B64" ]; then
             echo "$MR_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "MR_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            echo "::error::MR_KEYSTORE_B64 is missing: refusing to publish a debug-signed APK from main."
+            exit 1
           else
             echo "No signing secret: the release APK is signed with a throwaway debug key."
           fi
@@ -50,11 +53,24 @@ jobs:
           name: MorningRoutine-apk
           path: out/*.apk
 
-      - name: Publish "latest" release (main only)
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+  release:
+    # Only this job may write to the repository, and only for pushes to main.
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MorningRoutine-apk
+          path: out
+
+      - name: Publish "latest" release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          export GH_REPO="$GITHUB_REPOSITORY"
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest out/*.apk --prerelease --title "Latest build #${GITHUB_RUN_NUMBER}" \
+          gh release create latest out/*.apk --target "$GITHUB_SHA" --prerelease --title "Latest build #${GITHUB_RUN_NUMBER}" \
             --notes "Built from ${GITHUB_SHA}. Download the APK below and open it on the tablet to install."

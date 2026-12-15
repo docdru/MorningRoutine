@@ -38,7 +38,7 @@ Always check:
    Steps are relative to leave time. New rules need a `PlannerTest` case.
 3. **Volume** set for the routine is always restored afterwards.
 4. **LAN web server:** every `/api/` call needs the PIN; wrong PINs are rate limited; the PIN can't be
-   changed over the network.
+   changed over the network and is never sent back by the API; only private/link-local addresses are answered.
 5. **Languages in step:** UI strings in `values`, `values-de`, `values-el`; voice lines with the same count
    per step and kind in `en`, `de`, `gsw`, `el` (audio file names depend on the index).
 6. **Privacy and secrets** as in the project rules above.

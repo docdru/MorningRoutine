@@ -60,7 +60,11 @@ class Store private constructor(private val ctx: Context) {
     private fun atomicWrite(f: File, text: String) {
         val tmp = File(f.parentFile, f.name + ".tmp")
         tmp.writeText(text)
-        tmp.renameTo(f)
+        if (!tmp.renameTo(f)) {
+            // Rename can fail on some file systems when the target exists: copy over it instead.
+            tmp.copyTo(f, overwrite = true)
+            tmp.delete()
+        }
     }
 
     companion object {

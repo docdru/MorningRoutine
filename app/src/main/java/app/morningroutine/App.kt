@@ -5,12 +5,15 @@ import android.app.LocaleManager
 import android.os.LocaleList
 import app.morningroutine.alarm.Alarms
 import app.morningroutine.data.Store
+import app.morningroutine.sound.VolumeMemory
 import app.morningroutine.web.WebServer
 
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Alarms.ensureChannel(this)
+        // A routine that was killed half-way could not put the volume back: do it now.
+        VolumeMemory.restoreLeftovers(this)
         val store = Store.get(this)
         var lastUi = store.settings.value.uiLanguage
         store.onSettingsChanged { s ->

@@ -119,20 +119,50 @@ object HolidayImport {
         .replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ae", "a").replace("oe", "o")
         .replace("ue", "u").trim()
 
+    internal fun containsDoctype(bytes: ByteArray): Boolean {
+        val needle = "<!doctype".toByteArray()
+        outer@ for (i in 0..bytes.size - needle.size) {
+            for (j in needle.indices) {
+                val b = bytes[i + j].toInt().let { if (it in 'A'.code..'Z'.code) it + 32 else it }
+                if (b != needle[j].toInt()) continue@outer
+            }
+            return true
+        }
+        return false
+    }
+
     // ---- minimal XLSX reader ----------------------------------------------------------
+
+    /** Upper bound for the unpacked size of all sheets together; the canton file is far smaller. */
+    const val MAX_XLSX_BYTES = 20L * 1024 * 1024
 
     fun readXlsx(input: InputStream): List<List<String>> {
         val files = mutableMapOf<String, ByteArray>()
+        var total = 0L
         ZipInputStream(input).use { zip ->
             while (true) {
                 val e = zip.nextEntry ?: break
                 if (e.name == "xl/sharedStrings.xml" || e.name.startsWith("xl/worksheets/sheet")) {
-                    files[e.name] = zip.readBytes()
+                    val buf = java.io.ByteArrayOutputStream()
+                    val chunk = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = zip.read(chunk)
+                        if (n < 0) break
+                        total += n
+                        require(total <= MAX_XLSX_BYTES) { "XLSX too large" }
+                        buf.write(chunk, 0, n)
+                    }
+                    val bytes = buf.toByteArray()
+                    // Spreadsheet XML never needs a DOCTYPE. Refusing it here blocks entity tricks
+                    // (XXE, entity expansion) on every XML parser, not only on ones that honour the feature below.
+                    require(!containsDoctype(bytes)) { "XLSX contains a DOCTYPE" }
+                    files[e.name] = bytes
                 }
             }
         }
         val dbf = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
+            isExpandEntityReferences = false
             runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
         }
         val shared = mutableListOf<String>()
