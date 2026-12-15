@@ -35,7 +35,9 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
 1. Download the newest APK from the [latest release](../../releases/tag/latest) (or from the build's
    artifacts in the Actions tab).
 2. Open it on the tablet and allow installing from this source.
-3. Follow the setup screen (PIN, notifications, exact alarms, full screen, appear on top, battery).
+3. Follow the setup screen (PIN, notifications, exact alarms, full screen, battery). "Appear on top" is
+   optional: the alarm works through the full-screen notification alone. If Android says the setting is
+   restricted, open App info, tap ⋮ and choose "Allow restricted settings" first.
 4. Tap **Test alarm in 1 minute**, lock the tablet, and check that it wakes up.
 
 ## Voice
