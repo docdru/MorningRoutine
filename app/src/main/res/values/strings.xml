@@ -129,4 +129,10 @@
     <string name="optional">optional</string>
     <string name="open_app_info">Open App info</string>
     <string name="perm_restricted_hint">If Android says \"App was denied access\" or \"Restricted setting\": open App info, tap ⋮ (top right), choose \"Allow restricted settings\", confirm, then tap Allow here again. Android does this for apps installed from an APK file. Without this permission the alarm still works through the full-screen notification.</string>
+    <string name="tab_preview">Preview</string>
+    <string name="preview_hint">The next seven mornings as they will run, with the minutes each step has. On days off, the usual routine is shown faded.</string>
+    <string name="preview_minutes">%1$d min</string>
+    <string name="routine_running">A routine is running</string>
+    <string name="stop_routine">Stop routine</string>
+    <string name="stop_routine_hint">Ends it now without a star and restores the volume. It won\'t start again today.</string>
 </resources>

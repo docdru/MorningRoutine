@@ -38,6 +38,8 @@ data class RoutineUi(
     val treatIcon: String = "🎁",
     val treatEarned: Boolean = false,
     val wakeProgress: Float = 0f,
+    /** The parent's test run: shows a ✕ to stop it. */
+    val demo: Boolean = false,
 ) {
     val current: PlannedStep? get() = plan?.steps?.getOrNull(currentIndex)
     val upcoming: List<PlannedStep> get() = plan?.steps?.drop(currentIndex + 1)?.take(2).orEmpty()
@@ -83,7 +85,7 @@ class RoutineEngine(
         setRoutineVolume()
         val r = store.rewards.value
         _ui.value = RoutineUi(
-            plan = plan, stars = r.stars, starGoal = settings.starGoal, treatIcon = settings.treatIcon,
+            plan = plan, stars = r.stars, starGoal = settings.starGoal, treatIcon = settings.treatIcon, demo = demo,
         )
         // Steps whose time already passed when we start late (e.g. app opened mid-routine) are
         // announced only if they are the current one.

@@ -23,6 +23,8 @@ import app.morningroutine.ui.KidScreen
 class RoutineActivity : ComponentActivity(), KidActions {
 
     private lateinit var engine: RoutineEngine
+    var isTest = false
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,7 +39,9 @@ class RoutineActivity : ComponentActivity(), KidActions {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         Alarms.clearNotification(this)
-        engine = RoutineEngine(this, lifecycleScope, demo = intent.getBooleanExtra("test", false))
+        isTest = intent.getBooleanExtra("test", false)
+        engine = RoutineEngine(this, lifecycleScope, demo = isTest)
+        RoutineControl.attach(this)
         engine.onFinished = { finish() }
         engine.start()
         // The kid shouldn't leave the routine by accident. Parents use the gear (long-press).
@@ -58,6 +62,7 @@ class RoutineActivity : ComponentActivity(), KidActions {
     }
 
     override fun onDestroy() {
+        RoutineControl.detach(this)
         engine.release()
         super.onDestroy()
     }
@@ -66,6 +71,10 @@ class RoutineActivity : ComponentActivity(), KidActions {
     override fun notYet(stepId: String) = engine.notYet(stepId)
     override fun out() = engine.finish()
     override fun skipWake() = engine.skipWakeScene()
+    override fun stop() = RoutineControl.stop(this)
+
+    /** Ends the routine now: no star, volume restored, screen closed. */
+    fun stopRoutine() = engine.end()
     override fun openSettings() {
         startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_PIN, true))
     }

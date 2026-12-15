@@ -38,8 +38,13 @@ object Planner {
         }.getOrDefault(false)
     }
 
-    fun plan(date: LocalDate, s: Settings): DayPlan? {
-        if (offReason(date, s) != OffReason.NONE) return null
+    /**
+     * The routine for [date], or null on a day off. With [ignoreOff] the plan is built anyway
+     * (for previews of holidays and skipped days), unless the weekday itself is switched off.
+     */
+    fun plan(date: LocalDate, s: Settings, ignoreOff: Boolean = false): DayPlan? {
+        val reason = offReason(date, s)
+        if (reason != OffReason.NONE && !(ignoreOff && reason != OffReason.WEEKDAY_OFF)) return null
         val iso = date.toString()
         val base = s.week[date.dayOfWeek.value] ?: DaySchedule()
         val on = s.oneOffs.firstOrNull { it.date == iso && it.kind == "on" }

@@ -50,6 +50,7 @@ interface KidActions {
     fun notYet(stepId: String)
     fun out()
     fun skipWake()
+    fun stop()
     fun openSettings()
 }
 
@@ -65,7 +66,22 @@ fun KidScreen(ui: RoutineUi, actions: KidActions) {
             Phase.DONE -> ByeScreen()
         }
         Gear(Modifier.align(Alignment.TopEnd), dark = ui.phase == Phase.WAKE, onLongPress = actions::openSettings)
+        if (ui.demo && ui.phase != Phase.DONE) StopTest(Modifier.align(Alignment.TopStart), dark = ui.phase == Phase.WAKE, onClick = actions::stop)
     }
+}
+
+/** Only in the test routine: a plain ✕ that ends it straight away. */
+@Composable
+private fun StopTest(modifier: Modifier, dark: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier
+            .padding(12.dp)
+            .size(56.dp)
+            .clip(CircleShape)
+            .background((if (dark) Color.White else Ink).copy(alpha = 0.12f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text("✕", fontSize = 26.sp, color = if (dark) Color.White else Ink) }
 }
 
 /** A small, faint gear. Long-press opens the PIN screen; a tap does nothing. */
