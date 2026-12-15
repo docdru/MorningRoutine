@@ -26,7 +26,8 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
   - fixed volume during the routine only
   - voice languages English, Deutsch, Züritüütsch and Ελληνικά (one or several, mixed at random);
     menu language English, Deutsch or Ελληνικά
-  - a settings page on the home Wi-Fi (http://tablet-ip:8080) for phone or laptop, same PIN
+  - a settings page on the home Wi-Fi (http://tablet-ip:8080) for phone or laptop, same PIN; it only answers
+    devices on the local network
 - **First-run setup** walks through every permission the alarm needs, including Samsung's battery settings,
   and has a test alarm.
 

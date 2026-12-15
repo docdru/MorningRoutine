@@ -11,11 +11,15 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.security.MessageDigest
+import java.util.concurrent.Semaphore
 import kotlin.concurrent.thread
 
 /**
@@ -28,6 +32,8 @@ object WebServer {
     private var failures = 0
     private var lockedUntil = 0L
     private var lockouts = 0
+    /** At most this many requests are handled at the same time; more connections are dropped. */
+    private val slots = Semaphore(8)
 
     @Synchronized
     fun apply(ctx: Context, s: Settings) {
@@ -45,9 +51,20 @@ object WebServer {
         thread(name = "web-server", isDaemon = true) {
             while (!ss.isClosed) {
                 val sock = runCatching { ss.accept() }.getOrNull() ?: break
-                thread(isDaemon = true) { runCatching { handle(ctx, sock) }; runCatching { sock.close() } }
+                if (!isLocal(sock.inetAddress) || !slots.tryAcquire()) { runCatching { sock.close() }; continue }
+                thread(isDaemon = true) {
+                    try { runCatching { handle(ctx, sock) }; runCatching { sock.close() } } finally { slots.release() }
+                }
             }
         }
+    }
+
+    /** Only answer devices on the home network (private, link-local or loopback addresses). */
+    internal fun isLocal(a: InetAddress?): Boolean {
+        if (a == null) return false
+        if (a.isLoopbackAddress || a.isLinkLocalAddress || a.isSiteLocalAddress) return true
+        // IPv6 unique local addresses (fc00::/7) are the IPv6 counterpart of 192.168.x.x.
+        return a is Inet6Address && (a.address[0].toInt() and 0xFE) == 0xFC
     }
 
     fun stop() {
@@ -112,7 +129,8 @@ object WebServer {
     private fun pinOk(store: Store, req: Req): Boolean? {
         if (System.currentTimeMillis() < lockedUntil) return null
         val pin = store.settings.value.pin
-        val ok = pin.length == 4 && req.headers["x-pin"] == pin
+        val given = req.headers["x-pin"].orEmpty().toByteArray()
+        val ok = pin.length == 4 && MessageDigest.isEqual(given, pin.toByteArray())
         if (ok) {
             failures = 0
             lockouts = 0
@@ -125,6 +143,10 @@ object WebServer {
         }
         return ok
     }
+
+    /** Settings as sent to the browser: the PIN never leaves the tablet. */
+    private fun publicSettings(store: Store): String =
+        Store.json.encodeToString(Settings.serializer(), store.settings.value.copy(pin = ""))
 
     private fun handle(ctx: Context, sock: Socket) {
         val req = read(sock) ?: return
@@ -142,14 +164,14 @@ object WebServer {
             true -> {}
         }
         when {
-            req.method == "GET" && req.path == "/api/settings" -> json(out, 200, store.settingsJson())
+            req.method == "GET" && req.path == "/api/settings" -> json(out, 200, publicSettings(store))
             req.method == "PUT" && req.path == "/api/settings" -> {
                 val parsed = runCatching { Store.json.decodeFromString(Settings.serializer(), req.body) }.getOrNull()
                 if (parsed == null) { json(out, 400, """{"error":"invalid"}"""); return }
                 val cur = store.settings.value
                 // The PIN and the web switch itself can only be changed on the tablet.
                 store.replace(parsed.copy(pin = cur.pin, setupDone = cur.setupDone, webServerEnabled = true, webServerPort = cur.webServerPort))
-                json(out, 200, store.settingsJson())
+                json(out, 200, publicSettings(store))
             }
             req.method == "GET" && req.path == "/api/status" -> {
                 val s = store.settings.value

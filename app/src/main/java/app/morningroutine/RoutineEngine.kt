@@ -1,5 +1,6 @@
 package app.morningroutine
 
+import app.morningroutine.sound.VolumeMemory
 import android.content.Context
 import android.media.AudioManager
 import app.morningroutine.data.DayPlan
@@ -275,6 +276,7 @@ class RoutineEngine(
             if (stream !in savedVolumes) savedVolumes[stream] = audio.getStreamVolume(stream)
             enforceVolume(stream)
         }
+        VolumeMemory.save(ctx, savedVolumes)
     }
 
     private fun enforceVolume(stream: Int) {
@@ -286,8 +288,10 @@ class RoutineEngine(
     }
 
     private fun restoreVolume() {
+        if (savedVolumes.isEmpty()) return
         for ((stream, v) in savedVolumes) runCatching { audio.setStreamVolume(stream, v, 0) }
         savedVolumes.clear()
+        VolumeMemory.clear(ctx)
     }
 
     fun end() {
