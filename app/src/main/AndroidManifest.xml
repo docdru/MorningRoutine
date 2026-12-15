@@ -25,6 +25,13 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
+        <!-- Android 16 ignores screenOrientation on tablets (sw >= 600dp) for apps targeting API 36.
+             The routine screens are designed for landscape only, so keep the opt-out
+             (possible up to targetSdk 36; API 37 removes it). -->
+        <property
+            android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+            android:value="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
