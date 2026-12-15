@@ -126,4 +126,7 @@
     <string name="wake_scene_minutes">Gentle melody for the first</string>
     <string name="week_hint">Weekends are off by default. Use Calendar to turn on a single day.</string>
     <string name="week_title">Wake and leave times</string>
+    <string name="optional">optional</string>
+    <string name="open_app_info">Open App info</string>
+    <string name="perm_restricted_hint">If Android says \"App was denied access\" or \"Restricted setting\": open App info, tap ⋮ (top right), choose \"Allow restricted settings\", confirm, then tap Allow here again. Android does this for apps installed from an APK file. Without this permission the alarm still works through the full-screen notification.</string>
 </resources>

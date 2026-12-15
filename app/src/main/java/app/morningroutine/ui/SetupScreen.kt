@@ -95,7 +95,18 @@ fun SetupContent(firstRun: Boolean) {
         }
     }
 
-    PermRow(stringResource(R.string.perm_overlay), stringResource(R.string.perm_overlay_hint), SysSettings.canDrawOverlays(ctx)) {
+    // Optional: the full-screen notification is the main path. Android blocks this permission for
+    // sideloaded apps as a "restricted setting" until it is unlocked in App info.
+    PermRow(
+        stringResource(R.string.perm_overlay), stringResource(R.string.perm_overlay_hint),
+        SysSettings.canDrawOverlays(ctx), optional = true,
+        extra = {
+            Text(stringResource(R.string.perm_restricted_hint), fontSize = 13.sp, color = Ink.copy(alpha = 0.7f))
+            OutlinedButton(onClick = {
+                open(ctx, Intent(SysSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)))
+            }) { Text(stringResource(R.string.open_app_info)) }
+        },
+    ) {
         open(ctx, Intent(SysSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName)))
     }
 
@@ -147,10 +158,25 @@ private fun open(ctx: Context, intent: Intent) {
 }
 
 @Composable
-private fun PermRow(title: String, hint: String, ok: Boolean, fix: () -> Unit) {
-    SectionCard((if (ok) "✅  " else "⚠️  ") + title) {
+private fun PermRow(
+    title: String,
+    hint: String,
+    ok: Boolean,
+    optional: Boolean = false,
+    extra: @Composable () -> Unit = {},
+    fix: () -> Unit,
+) {
+    val mark = when {
+        ok -> "✅  "
+        optional -> "➖  "
+        else -> "⚠️  "
+    }
+    SectionCard(mark + title + if (optional && !ok) " · " + stringResource(R.string.optional) else "") {
         Text(hint, fontSize = 14.sp)
-        if (!ok) Button(onClick = fix) { Text(stringResource(R.string.allow)) }
+        if (!ok) {
+            Button(onClick = fix) { Text(stringResource(R.string.allow)) }
+            extra()
+        }
     }
 }
 

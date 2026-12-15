@@ -56,7 +56,8 @@ class RoutineEngine(
     private val settings: Settings get() = store.settings.value
     private val voice = Voice(ctx)
     private val audio = ctx.getSystemService(AudioManager::class.java)
-    private var savedVolume: Int? = null
+    /** Volumes before the routine, per stream, restored afterwards. */
+    private val savedVolumes = mutableMapOf<Int, Int>()
 
     private val _ui = MutableStateFlow(RoutineUi())
     val ui: StateFlow<RoutineUi> = _ui.asStateFlow()
@@ -104,6 +105,7 @@ class RoutineEngine(
         val s = _ui.value
         val p = s.plan ?: return
         val now = LocalDateTime.now()
+        if (savedVolumes.isNotEmpty()) routineStreams.forEach(::enforceVolume)
         if (s.phase == Phase.STAR || s.phase == Phase.DONE) {
             val f = finishedAt
             if (f != null && Duration.between(f, now).seconds > 90) end()
@@ -257,17 +259,35 @@ class RoutineEngine(
         wakeJob = null
     }
 
-    private fun setRoutineVolume() {
-        val stream = AudioManager.STREAM_ALARM
-        savedVolume = audio.getStreamVolume(stream)
+    // The routine's sounds use the alarm stream; media is set too, in case a device routes
+    // speech or tones there. Both are held at the configured level for the whole routine
+    // (re-applied every tick if someone changes them) and restored at the end.
+    private val routineStreams = listOf(AudioManager.STREAM_ALARM, AudioManager.STREAM_MUSIC)
+
+    private fun target(stream: Int): Int {
         val max = audio.getStreamMaxVolume(stream)
-        val v = (max * settings.volumePercent / 100.0).toInt().coerceIn(1, max)
-        runCatching { audio.setStreamVolume(stream, v, 0) }
+        val min = audio.getStreamMinVolume(stream)
+        return (max * settings.volumePercent / 100.0).toInt().coerceIn(maxOf(1, min), max)
+    }
+
+    private fun setRoutineVolume() {
+        for (stream in routineStreams) {
+            if (stream !in savedVolumes) savedVolumes[stream] = audio.getStreamVolume(stream)
+            enforceVolume(stream)
+        }
+    }
+
+    private fun enforceVolume(stream: Int) {
+        val t = target(stream)
+        if (audio.getStreamVolume(stream) != t) {
+            runCatching { audio.setStreamVolume(stream, t, 0) }
+                .onFailure { android.util.Log.w("RoutineEngine", "Cannot set volume of stream $stream", it) }
+        }
     }
 
     private fun restoreVolume() {
-        savedVolume?.let { runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, it, 0) } }
-        savedVolume = null
+        for ((stream, v) in savedVolumes) runCatching { audio.setStreamVolume(stream, v, 0) }
+        savedVolumes.clear()
     }
 
     fun end() {

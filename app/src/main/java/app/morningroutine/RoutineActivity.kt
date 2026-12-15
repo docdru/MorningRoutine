@@ -1,6 +1,7 @@
 package app.morningroutine
 
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -28,6 +29,8 @@ class RoutineActivity : ComponentActivity(), KidActions {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Volume keys act on the alarm stream the routine plays on.
+        volumeControlStream = AudioManager.STREAM_ALARM
         enableEdgeToEdge()
         WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
