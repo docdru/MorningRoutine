@@ -42,3 +42,6 @@ Always check:
 5. **Languages in step:** UI strings in `values`, `values-de`, `values-el`; voice lines with the same count
    per step and kind in `en`, `de`, `gsw`, `el` (audio file names depend on the index).
 6. **Privacy and secrets** as in the project rules above.
+7. **Landscape only:** both activities use `sensorLandscape`; the manifest opts out of Android 16's
+   large-screen orientation override (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`). That opt-out stops
+   working at targetSdk 37, so raising targetSdk needs a portrait layout first.
