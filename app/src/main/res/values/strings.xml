@@ -22,6 +22,8 @@
     <string name="import_none">No holiday dates found for %s in that file.</string>
     <string name="import_result">%d holiday ranges imported.</string>
     <string name="import_xlsx">Import Excel file…</string>
+    <string name="import_failed">Couldn\'t read that file: %s</string>
+    <string name="import_no_picker">No app to pick files was found on this device.</string>
     <string name="late_max">Running-late screen stays for</string>
     <string name="leave">Leave</string>
     <string name="leave_once">Leave time once</string>

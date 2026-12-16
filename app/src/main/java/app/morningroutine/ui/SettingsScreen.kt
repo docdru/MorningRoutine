@@ -1,6 +1,7 @@
 package app.morningroutine.ui
 
 import android.net.Uri
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +46,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,7 +80,9 @@ import app.morningroutine.voice.Kinds
 import app.morningroutine.voice.VOICE_LANGUAGES
 import app.morningroutine.voice.Voice
 import app.morningroutine.web.WebServer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -105,7 +109,7 @@ fun SettingsScreen(onClose: () -> Unit) {
     val ctx = LocalContext.current
     val store = remember { Store.get(ctx) }
     val s by store.settings.collectAsState()
-    var tab by remember { mutableStateOf(Tab.WEEK) }
+    var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val update: ((Settings) -> Settings) -> Unit = { store.update(it) }
 
     Row(Modifier.fillMaxSize().background(Color(0xFFF3EEE4)).safeDrawingPadding()) {
@@ -419,26 +423,50 @@ private fun HolidaysCard(s: Settings, update: ((Settings) -> Settings) -> Unit) 
     var paste by remember { mutableStateOf("") }
     val importMsg = stringResource(R.string.import_result)
     val importNone = stringResource(R.string.import_none)
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val res = runCatching {
-            ctx.contentResolver.openInputStream(uri)!!.use { HolidayImport.fromXlsx(it, s.municipality) }
-        }.getOrNull()
-        if (res == null || res.ranges.isEmpty()) {
-            Toast.makeText(ctx, importNone.format(s.municipality), Toast.LENGTH_LONG).show()
-        } else {
-            update { st -> st.copy(schoolHolidays = (st.schoolHolidays + res.ranges).distinctBy { it.from to it.to }.sortedBy { it.from }) }
-            Toast.makeText(ctx, importMsg.format(res.ranges.size), Toast.LENGTH_LONG).show()
+    val importFailed = stringResource(R.string.import_failed)
+    val noPicker = stringResource(R.string.import_no_picker)
+    val scope = rememberCoroutineScope()
+    val onPicked: (Uri?) -> Unit = { uri ->
+        if (uri != null) scope.launch {
+            // Read and parse off the main thread; any failure becomes a message, never a crash.
+            val res = withContext(Dispatchers.IO) {
+                runCatching {
+                    val input = ctx.contentResolver.openInputStream(uri) ?: error("file could not be opened")
+                    input.use { HolidayImport.fromXlsx(it, s.municipality) }
+                }
+            }
+            res.onSuccess { r ->
+                if (r.ranges.isEmpty()) {
+                    Toast.makeText(ctx, importNone.format(s.municipality), Toast.LENGTH_LONG).show()
+                } else {
+                    update { st -> st.copy(schoolHolidays = (st.schoolHolidays + r.ranges).distinctBy { it.from to it.to }.sortedBy { it.from }) }
+                    Toast.makeText(ctx, importMsg.format(r.ranges.size), Toast.LENGTH_LONG).show()
+                }
+            }.onFailure { e ->
+                Log.w("HolidayImport", "XLSX import failed", e)
+                Toast.makeText(ctx, importFailed.format(e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+            }
         }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), onPicked)
+    val fallbackPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent(), onPicked)
+    val openPicker = {
+        // Some tablets (kids profiles, trimmed Samsung images) have no app for "open document".
+        val opened = runCatching {
+            picker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream", "*/*"))
+        }.recoverCatching { fallbackPicker.launch("*/*") }
+        opened.onFailure { e ->
+            Log.w("HolidayImport", "No file picker", e)
+            Toast.makeText(ctx, noPicker, Toast.LENGTH_LONG).show()
+        }
+        Unit
     }
     SectionCard(stringResource(R.string.holidays)) {
         OutlinedTextField(s.municipality, { v -> update { it.copy(municipality = v) } }, label = { Text(stringResource(R.string.municipality)) }, singleLine = true)
         LabeledRow(stringResource(R.string.school_holidays_off)) { Switch(s.holidaysEnabled, { v -> update { it.copy(holidaysEnabled = v) } }) }
         LabeledRow(stringResource(R.string.public_holidays_off)) { Switch(s.publicHolidaysEnabled, { v -> update { it.copy(publicHolidaysEnabled = v) } }) }
         Hint(stringResource(R.string.holidays_hint))
-        Button(onClick = {
-            picker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream", "*/*"))
-        }) { Text(stringResource(R.string.import_xlsx)) }
+        Button(onClick = openPicker) { Text(stringResource(R.string.import_xlsx)) }
         OutlinedTextField(
             paste, { paste = it }, label = { Text(stringResource(R.string.paste_ranges)) },
             placeholder = { Text("Herbstferien 05.10.2026 - 16.10.2026") }, minLines = 2, modifier = Modifier.fillMaxWidth(),
