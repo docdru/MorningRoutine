@@ -100,6 +100,16 @@ object Planner {
         }
         .sortedBy { it.at }
 
+    /** [plan] moved in time so that it wakes at [wake] (for the test run). */
+    fun shifted(plan: DayPlan, wake: LocalDateTime): DayPlan {
+        val by = java.time.Duration.between(plan.wake, wake)
+        return plan.copy(
+            date = wake.toLocalDate(), wake = wake, leave = plan.leave.plus(by),
+            steps = plan.steps.map { it.copy(start = it.start.plus(by), end = it.end.plus(by)) },
+            questions = plan.questions.map { it.copy(at = it.at.plus(by)) },
+        )
+    }
+
     /**
      * When the extra reminders of a slice of [length] fall, as fractions of it. "log" puts them
      * at 1/2, 3/4, 7/8 … (closer together toward the end), "even" spreads them out evenly.

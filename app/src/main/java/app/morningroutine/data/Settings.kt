@@ -130,8 +130,11 @@ fun defaultSteps(): List<Step> = listOf(
 
 /** Slice colours, light enough for dark icons and different in lightness, not only hue. */
 val SLICE_COLORS = listOf(
-    "FFF5C542", "FFB79CF0", "FFF59A4A", "FF6DB3F2", "FF8BD16A", "FF4CC9B0", "FFF2766B", "FFF48FB1",
+    "FFB79CF0", "FFF59A4A", "FF6DB3F2", "FF8BD16A", "FF4CC9B0", "FFF2766B", "FFF48FB1", "FFF5C542",
 )
+
+/** The wake-up slice (from wake time to the first slice) is always sun yellow. */
+const val WAKE_COLOR = 0xFFF5C542
 
 /**
  * Questions with recorded lines in the sentence library. Keep in step with the "q_<id>" keys in

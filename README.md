@@ -10,7 +10,9 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
 
 - **Wakes the tablet** at the wake time: screen on, full screen over the lock screen, kept on until leave time.
 - **Sunrise scene** with a soft synthesized melody for the first minutes (configurable).
-- **Clock screen:** a single circle split into coloured slices with their icons, nothing else. A hand moves
+- **Clock screen:** a single circle split into coloured slices with their icons, nothing else. The first, sun
+  yellow slice is waking up: a gentle sound at the start, then quiet, and a short nudge just before the
+  first step. A hand moves
   clockwise and the time that has passed fades out. Tapping the current slice's (bigger) icon marks it done;
   the door slice ends the routine.
 - **Each slice** is announced when it starts, then reminds N times, closer together toward its end
@@ -22,7 +24,7 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
 - **Stars:** one per morning out the door before the disc ends, a streak, and a treat after N stars.
 - **Settings behind a PIN** (long-press the faint gear in the corner):
   - wake and leave time per weekday; weekends off by default
-  - the routine as slices in order, ending at leave time: length, colour, reminders and questions per slice
+  - the routine as slices in order (a coloured bar on top, one row per slice, the editor beside it), ending at leave time: length, colour, reminders and questions per slice
     (get dressed, breakfast, teeth, Znüni, shoes, out the door), weekday extras such as swim gear on
     Wednesday, your own steps
   - skip tomorrow, skip days, turn a day on once, change the leave time once

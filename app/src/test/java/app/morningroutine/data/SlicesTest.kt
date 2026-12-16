@@ -65,9 +65,9 @@ class SlicesTest {
     }
 
     @Test fun sliceColoursFallBackToThePalette() {
-        assertEquals(0xFFF5C542, Step("a", "x").colorArgb(0))
+        assertEquals(0xFFB79CF0, Step("a", "x").colorArgb(0))
         assertEquals(0xFF123456, Step("a", "x", color = "FF123456").colorArgb(3))
-        assertEquals(0xFFB79CF0, Step("a", "x", color = "nonsense").colorArgb(1))
+        assertEquals(0xFFF59A4A, Step("a", "x", color = "nonsense").colorArgb(1))
     }
 
     @Test fun routineQuestionsAreAskedBeforeLeaveOnTheirDays() {
@@ -84,5 +84,15 @@ class SlicesTest {
         val wed = Planner.plan(LocalDate.of(2026, 12, 9), qs)!!
         assertEquals(LocalDateTime.of(2026, 12, 9, 7, 40), wed.questions.last().at)
         assertEquals("bag", wed.questions.last().question.id)
+    }
+
+    @Test fun testRunIsTheRealRoutineMovedToNow() {
+        val p = Planner.plan(LocalDate.of(2026, 12, 8), s)!!
+        val now = LocalDateTime.of(2026, 12, 16, 23, 45)
+        val t = Planner.shifted(p, now)
+        assertEquals(now, t.wake)
+        assertEquals(now.plusMinutes(50), t.leave)
+        assertEquals(now.plusMinutes(5), t.steps.first().start)
+        assertEquals(t.leave, t.steps.last().end)
     }
 }

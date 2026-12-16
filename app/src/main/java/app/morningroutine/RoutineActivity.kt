@@ -77,6 +77,8 @@ class RoutineActivity : ComponentActivity(), KidActions {
     override fun out() = engine.finish()
     override fun skipWake() = engine.skipWakeScene()
     override fun stop() = RoutineControl.stop(this)
+    override fun setSpeed(x: Int) = engine.setSpeed(x)
+    override fun skipAhead() = engine.skipAhead()
 
     /** Ends the routine now: no star, volume restored, screen closed. */
     fun stopRoutine() = engine.end()

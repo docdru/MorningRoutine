@@ -48,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -136,7 +137,7 @@ fun SettingsScreen(onClose: () -> Unit) {
             if (tab != Tab.UPDATE) UpdateBanner()
             when (tab) {
                 Tab.WEEK -> WeekTab(s, update)
-                Tab.STEPS -> StepsTab(s, update)
+                Tab.STEPS -> RoutineTab(s, update)
                 Tab.PREVIEW -> PreviewTab(s)
                 Tab.CALENDAR -> CalendarTab(s, update)
                 Tab.REWARDS -> RewardsTab(s, update)
@@ -163,9 +164,10 @@ private fun RunningRoutineCard() {
     }
 }
 
-/** The routine for each of the next seven days, step by step, as the kid will see it. */
+/** The test buttons, then the next seven mornings as coloured bars with their times. */
 @Composable
 private fun PreviewTab(s: Settings) {
+    TestCard()
     Hint(stringResource(R.string.preview_hint))
     Spacer(Modifier.height(8.dp))
     val today = LocalDate.now()
@@ -184,21 +186,16 @@ private fun PreviewTab(s: Settings) {
             if (offText != null) Text(offText, fontWeight = FontWeight.SemiBold)
             // On holidays and skipped days, still show the usual routine, faded.
             val plan = Planner.plan(date, s, ignoreOff = true) ?: return@SectionCard
-            val alpha = if (offText == null) 1f else 0.45f
             fun t(d: java.time.LocalDateTime) = (d.hour * 60 + d.minute).hhmm()
-            val rows = buildList {
-                add(Triple(t(plan.wake), "☀️", stringResource(R.string.wake)))
-                plan.steps.forEach { ps ->
-                    val mins = java.time.Duration.between(ps.start, ps.end).toMinutes()
-                    add(Triple(t(ps.start), ps.step.icon, stepName(ps.step) + " · " + stringResource(R.string.preview_minutes, mins)))
-                }
-                add(Triple(t(plan.leave), "🚪", stringResource(R.string.leave)))
-            }
-            rows.forEach { (time, icon, label) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(time, Modifier.width(64.dp), fontWeight = FontWeight.SemiBold, color = Ink.copy(alpha = alpha))
-                    Text(icon, Modifier.width(40.dp), fontSize = 22.sp, color = Ink.copy(alpha = alpha))
-                    Text(label, color = Ink.copy(alpha = alpha))
+            Box(Modifier.alpha(if (offText == null) 1f else 0.4f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    RoutineBar(s, plan, height = 48)
+                    Row {
+                        Text("☀️ " + t(plan.wake), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        val qs = plan.questions.joinToString("  ") { it.question.icon + " " + t(it.at) }
+                        if (qs.isNotEmpty()) Text(qs, color = Ink.copy(alpha = 0.7f), modifier = Modifier.weight(2f))
+                        Text("🚪 " + t(plan.leave), fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
@@ -257,7 +254,7 @@ fun stepName(step: Step): String {
 }
 
 @Composable
-private fun IconPicker(icon: String, onPick: (String) -> Unit) {
+internal fun IconPicker(icon: String, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { open = true }) { Text(icon, fontSize = 24.sp) }
@@ -284,7 +281,7 @@ fun questionName(q: Question): String = when (q.id) {
 /** Questions not tied to a slice: asked at a set time before leaving, e.g. "Fresh underwear?". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RoutineQuestionsCard(s: Settings, update: ((Settings) -> Settings) -> Unit) {
+internal fun RoutineQuestionsCard(s: Settings, update: ((Settings) -> Settings) -> Unit) {
     val voice = rememberVoice()
     val scope = rememberCoroutineScope()
     SectionCard("🙋  " + stringResource(R.string.routine_questions)) {
@@ -333,122 +330,6 @@ private fun RoutineQuestionsCard(s: Settings, update: ((Settings) -> Settings) -
             }
         }
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun StepsTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
-    val voice = rememberVoice()
-    val scope = rememberCoroutineScope()
-    Hint(stringResource(R.string.steps_hint))
-    val everyDay = s.steps.filter { it.enabled && it.weekdays.isEmpty() }.sumOf { it.minutes }
-    Text(stringResource(R.string.routine_total, everyDay), fontWeight = FontWeight.SemiBold)
-    LabeledRow(stringResource(R.string.reminder_spacing)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(stringResource(R.string.spacing_log), s.reminderSpacing != "even") { update { it.copy(reminderSpacing = "log") } }
-            Chip(stringResource(R.string.spacing_even), s.reminderSpacing == "even") { update { it.copy(reminderSpacing = "even") } }
-        }
-    }
-    RoutineQuestionsCard(s, update)
-    s.steps.forEachIndexed { index, step ->
-        fun put(n: Step) = update { st -> st.copy(steps = st.steps.map { if (it.id == step.id) n else it }) }
-        fun move(by: Int) = update { st ->
-            val list = st.steps.toMutableList()
-            val a = list.indexOfFirst { it.id == step.id }
-            val b = a + by
-            if (a < 0 || b !in list.indices) st else st.copy(steps = list.also { java.util.Collections.swap(it, a, b) })
-        }
-        val sliceColor = Color(step.colorArgb(index))
-        key(step.id) {
-            SectionCard("${step.icon}  ${stepName(step)}") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(28.dp).clip(CircleShape).background(sliceColor))
-                    OutlinedButton(onClick = { move(-1) }, enabled = index > 0) { Text("▲") }
-                    OutlinedButton(onClick = { move(1) }, enabled = index < s.steps.lastIndex) { Text("▼") }
-                }
-                LabeledRow(stringResource(R.string.step_on)) { Switch(step.enabled, { put(step.copy(enabled = it)) }) }
-                LabeledRow(stringResource(R.string.step_icon)) { IconPicker(step.icon) { put(step.copy(icon = it)) } }
-                if (step.id !in LIBRARY_STEPS) {
-                    OutlinedTextField(step.label, { put(step.copy(label = it)) }, label = { Text(stringResource(R.string.step_label)) }, singleLine = true)
-                }
-                LabeledRow(stringResource(R.string.step_minutes)) {
-                    Stepper(step.minutes, 1..60, " min") { put(step.copy(minutes = it)) }
-                }
-                LabeledRow(stringResource(R.string.step_reminders)) {
-                    Stepper(step.reminders, 0..6, "×") { put(step.copy(reminders = it)) }
-                }
-                LabeledRow(stringResource(R.string.step_checkback)) {
-                    Stepper(step.checkBackAfter, 0..30, " min") { put(step.copy(checkBackAfter = it)) }
-                }
-                Text(stringResource(R.string.step_color), fontSize = 14.sp)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SLICE_COLORS.forEach { hex ->
-                        val selected = step.colorArgb(index) == hex.toLong(16)
-                        Box(
-                            Modifier.size(40.dp).clip(CircleShape).background(Color(hex.toLong(16)))
-                                .border(if (selected) 3.dp else 0.dp, Ink, CircleShape)
-                                .clickable { put(step.copy(color = hex)) },
-                        )
-                    }
-                }
-                Text(stringResource(R.string.step_questions), fontSize = 14.sp)
-                step.questions.forEach { q ->
-                    fun putQ(n: Question) = put(step.copy(questions = step.questions.map { if (it.id == q.id) n else it }))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        IconPicker(q.icon) { putQ(q.copy(icon = it)) }
-                        Text(questionName(q), Modifier.weight(1f))
-                        Stepper(q.atMinute, 0..maxOf(0, step.minutes - 1), " min") { putQ(q.copy(atMinute = it)) }
-                        if (voice.hasLines("q_${q.id}", Kinds.CHECKBACK)) {
-                            TextButton(onClick = { scope.launch { voice.say("q_${q.id}", Kinds.CHECKBACK) } }) { Text("▶") }
-                        }
-                        TextButton(onClick = { put(step.copy(questions = step.questions.filter { it.id != q.id })) }) { Text("✕") }
-                    }
-                    if (LIBRARY_QUESTIONS.none { it.id == q.id }) {
-                        OutlinedTextField(q.text, { putQ(q.copy(text = it)) }, label = { Text(stringResource(R.string.question_text)) }, singleLine = true)
-                    }
-                }
-                var addOpen by remember { mutableStateOf(false) }
-                Box {
-                    TextButton(onClick = { addOpen = true }) { Text("+ " + stringResource(R.string.add_question)) }
-                    DropdownMenu(addOpen, { addOpen = false }) {
-                        LIBRARY_QUESTIONS.filter { lq -> step.questions.none { it.id == lq.id } }.forEach { lq ->
-                            DropdownMenuItem(text = { Text(lq.icon + "  " + questionName(lq)) }, onClick = {
-                                put(step.copy(questions = step.questions + lq.copy(atMinute = step.minutes / 2)))
-                                addOpen = false
-                            })
-                        }
-                        DropdownMenuItem(text = { Text("🙋  " + stringResource(R.string.question_custom)) }, onClick = {
-                            put(step.copy(questions = step.questions + Question("custom-" + System.currentTimeMillis(), "🙋", atMinute = step.minutes / 2)))
-                            addOpen = false
-                        })
-                    }
-                }
-                Text(stringResource(R.string.step_days), fontSize = 14.sp)
-                FlowRow {
-                    Chip(stringResource(R.string.every_day), step.weekdays.isEmpty()) { put(step.copy(weekdays = emptySet())) }
-                    for (d in 1..7) {
-                        Chip(dayName(d, TextStyle.SHORT), d in step.weekdays) {
-                            put(step.copy(weekdays = if (d in step.weekdays) step.weekdays - d else step.weekdays + d))
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (voice.hasLines(step.id, Kinds.REMINDER)) {
-                        OutlinedButton(onClick = { scope.launch { voice.say(step.id, Kinds.REMINDER) } }) { Text("▶ " + stringResource(R.string.preview)) }
-                    }
-                    if (step.id !in LIBRARY_STEPS) {
-                        TextButton(onClick = { update { st -> st.copy(steps = st.steps.filter { it.id != step.id }) } }) {
-                            Text(stringResource(R.string.delete))
-                        }
-                    }
-                }
-            }
-        }
-    }
-    Button(onClick = {
-        update { st -> st.copy(steps = st.steps.dropLast(1) + Step("custom-" + System.currentTimeMillis(), "🎒", minutes = 5, label = "") + st.steps.takeLast(1)) }
-    }) { Text("+ " + stringResource(R.string.add_step)) }
-    Hint(stringResource(R.string.custom_step_hint))
 }
 
 @OptIn(ExperimentalLayoutApi::class)

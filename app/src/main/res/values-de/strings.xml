@@ -105,7 +105,7 @@
     <string name="tab_steps">Routine</string>
     <string name="tab_week">Woche</string>
     <string name="test_alarm">Test</string>
-    <string name="test_alarm_hint">Nach \"in 1 Minute\" das Tablet sperren und prüfen, ob es aufwacht. Der Test ist eine kurze 10-Minuten-Routine ohne Stern.</string>
+    <string name="test_alarm_hint">Sperre das Tablet nach \"in 1 Minute\", um zu prüfen, ob es aufwacht. Der Test spielt die echte Routine von heute (oder vom nächsten Routinetag) und gibt keinen Stern. Auf dem Kinderbildschirm lassen 1× bis 60× die Zeit schneller laufen, ⏭ springt zum nächsten Abschnitt oder zur nächsten Frage.</string>
     <string name="test_in_1_min">Testwecker in 1 Minute</string>
     <string name="test_now">Testroutine jetzt starten</string>
     <string name="tomorrow">Morgen</string>
@@ -128,8 +128,8 @@
     <string name="optional">optional</string>
     <string name="open_app_info">App-Info öffnen</string>
     <string name="perm_restricted_hint">Wenn Android \"Zugriff verweigert\" oder \"Eingeschränkte Einstellung\" meldet: App-Info öffnen, oben rechts ⋮ antippen, \"Eingeschränkte Einstellungen zulassen\" wählen, bestätigen und hier nochmals Erlauben antippen. Android macht das bei Apps, die per APK-Datei installiert wurden. Auch ohne diese Berechtigung funktioniert der Wecker über die Vollbild-Benachrichtigung.</string>
-    <string name="tab_preview">Vorschau</string>
-    <string name="preview_hint">Die nächsten sieben Morgen, wie sie ablaufen, mit den Minuten pro Schritt. An freien Tagen ist die übliche Routine blass angezeigt.</string>
+    <string name="tab_preview">Vorschau und Test</string>
+    <string name="preview_hint">Die nächsten sieben Morgen, wie sie ablaufen: der Aufwach-Abschnitt, dann jeder Abschnitt mit seiner Länge. An freien Tagen ist die übliche Routine blass angezeigt.</string>
     <string name="preview_minutes">%1$d Min.</string>
     <string name="routine_running">Eine Routine läuft</string>
     <string name="stop_routine">Routine beenden</string>
@@ -167,4 +167,13 @@
     <string name="routine_questions">Fragen zu einer festen Zeit</string>
     <string name="routine_questions_hint">Werden zu einer festen Zeit vor dem Losgehen gestellt, egal welcher Abschnitt läuft. ✓ = erledigt, 🕐 = später nochmals fragen. Fragen innerhalb eines Abschnitts stellst du unten beim Abschnitt ein.</string>
     <string name="question_minutes_before">Fragen vor dem Losgehen</string>
+    <string name="routine_sample">%1$s: Aufwachen %2$s, Losgehen %3$s</string>
+    <string name="routine_bar_hint">Langer Strich: der Abschnitt wird angesagt. Kurze Striche: Erinnerungen. Punkte: Fragen. Tippe auf einen Abschnitt, um ihn zu bearbeiten.</string>
+    <string name="routine_leave_at">Zur Abgangszeit aus dem Haus</string>
+    <string name="wake_slice">Aufwachen</string>
+    <string name="wake_slice_detail">%1$d min, von der Weckzeit (Tab Woche) bis zum ersten Abschnitt. Sanfter Klang am Anfang, dann Ruhe und kurz vor dem Ende ein kleiner Stupser.</string>
+    <string name="wake_sound">Sanfter Klang</string>
+    <string name="slice_says">Was die Uhr sagt</string>
+    <string name="says_start">Zu Beginn</string>
+    <string name="says_after">nach %1$s min</string>
 </resources>
