@@ -22,6 +22,8 @@
     <string name="import_none">Keine Feriendaten für %s in der Datei gefunden.</string>
     <string name="import_result">%d Ferienblöcke importiert.</string>
     <string name="import_xlsx">Excel-Datei importieren…</string>
+    <string name="import_failed">Datei konnte nicht gelesen werden: %s</string>
+    <string name="import_no_picker">Auf diesem Gerät wurde keine App zur Dateiauswahl gefunden.</string>
     <string name="late_max">Zu-spät-Bildschirm bleibt</string>
     <string name="leave">Los</string>
     <string name="leave_once">Einmal andere Abgangszeit</string>

@@ -2,6 +2,7 @@ package app.morningroutine
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -60,6 +61,14 @@ class MainActivity : ComponentActivity() {
         val store = Store.get(this)
         if (!store.settings.value.setupDone) screen = Screen.SETUP
         else if (intent.getBooleanExtra(EXTRA_PIN, false)) screen = Screen.PIN
+        else if (savedInstanceState != null && savedInstanceState.getString(KEY_SCREEN) == Screen.SETTINGS.name &&
+            SystemClock.elapsedRealtime() - savedInstanceState.getLong(KEY_SAVED_AT) in 0..SETTINGS_RESTORE_MS
+        ) {
+            // Android may recreate the activity while a system screen (the file picker for the
+            // holiday import) is in front. Come back to Settings instead of the night screen, so
+            // the picked file still arrives, but only shortly after: a later restore asks for the PIN.
+            screen = Screen.SETTINGS
+        }
         setContent {
             AppTheme {
                 BackHandler(enabled = screen != Screen.HOME && store.settings.value.setupDone) { screen = Screen.HOME }
@@ -78,6 +87,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SCREEN, screen.name)
+        outState.putLong(KEY_SAVED_AT, SystemClock.elapsedRealtime())
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -105,6 +120,9 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PIN = "pin"
+        private const val KEY_SCREEN = "screen"
+        private const val KEY_SAVED_AT = "savedAt"
+        private const val SETTINGS_RESTORE_MS = 10 * 60 * 1000L
     }
 }
 

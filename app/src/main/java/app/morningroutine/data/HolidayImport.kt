@@ -137,29 +137,78 @@ object HolidayImport {
     const val MAX_XLSX_BYTES = 20L * 1024 * 1024
 
     fun readXlsx(input: InputStream): List<List<String>> {
+        // Read the whole file first (it's small): some Excel exports store entries in a way
+        // ZipInputStream can't stream ("only DEFLATED entries can have EXT descriptor"), and
+        // then ZipFile, which reads the central directory, still works.
+        val raw = readCapped(input, MAX_XLSX_BYTES)
+        val files = try {
+            unzipStream(raw)
+        } catch (e: java.util.zip.ZipException) {
+            unzipFile(raw)
+        }
+        require(files.isNotEmpty()) { "Not an Excel (.xlsx) file" }
+        return parseSheets(files)
+    }
+
+    private fun wanted(name: String) = name == "xl/sharedStrings.xml" || name.startsWith("xl/worksheets/sheet")
+
+    private fun readCapped(input: InputStream, cap: Long): ByteArray {
+        val buf = java.io.ByteArrayOutputStream()
+        val chunk = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(chunk)
+            if (n < 0) break
+            total += n
+            require(total <= cap) { "XLSX too large" }
+            buf.write(chunk, 0, n)
+        }
+        return buf.toByteArray()
+    }
+
+    private fun checked(bytes: ByteArray): ByteArray {
+        // Spreadsheet XML never needs a DOCTYPE. Refusing it here blocks entity tricks
+        // (XXE, entity expansion) on every XML parser, not only on ones that honour the feature below.
+        require(!containsDoctype(bytes)) { "XLSX contains a DOCTYPE" }
+        return bytes
+    }
+
+    private fun unzipStream(raw: ByteArray): Map<String, ByteArray> {
         val files = mutableMapOf<String, ByteArray>()
         var total = 0L
-        ZipInputStream(input).use { zip ->
+        ZipInputStream(raw.inputStream()).use { zip ->
             while (true) {
                 val e = zip.nextEntry ?: break
-                if (e.name == "xl/sharedStrings.xml" || e.name.startsWith("xl/worksheets/sheet")) {
-                    val buf = java.io.ByteArrayOutputStream()
-                    val chunk = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = zip.read(chunk)
-                        if (n < 0) break
-                        total += n
-                        require(total <= MAX_XLSX_BYTES) { "XLSX too large" }
-                        buf.write(chunk, 0, n)
-                    }
-                    val bytes = buf.toByteArray()
-                    // Spreadsheet XML never needs a DOCTYPE. Refusing it here blocks entity tricks
-                    // (XXE, entity expansion) on every XML parser, not only on ones that honour the feature below.
-                    require(!containsDoctype(bytes)) { "XLSX contains a DOCTYPE" }
-                    files[e.name] = bytes
-                }
+                if (!wanted(e.name)) continue
+                val bytes = readCapped(zip, MAX_XLSX_BYTES - total)
+                total += bytes.size
+                files[e.name] = checked(bytes)
             }
         }
+        return files
+    }
+
+    private fun unzipFile(raw: ByteArray): Map<String, ByteArray> {
+        val tmp = java.io.File.createTempFile("holidays", ".xlsx")
+        try {
+            tmp.writeBytes(raw)
+            val files = mutableMapOf<String, ByteArray>()
+            var total = 0L
+            java.util.zip.ZipFile(tmp).use { zip ->
+                for (e in zip.entries()) {
+                    if (!wanted(e.name)) continue
+                    val bytes = zip.getInputStream(e).use { readCapped(it, MAX_XLSX_BYTES - total) }
+                    total += bytes.size
+                    files[e.name] = checked(bytes)
+                }
+            }
+            return files
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    private fun parseSheets(files: Map<String, ByteArray>): List<List<String>> {
         val dbf = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
             isExpandEntityReferences = false

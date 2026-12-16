@@ -22,6 +22,8 @@
     <string name="import_none">Δεν βρέθηκαν ημερομηνίες για %s στο αρχείο.</string>
     <string name="import_result">Εισήχθησαν %d περίοδοι διακοπών.</string>
     <string name="import_xlsx">Εισαγωγή αρχείου Excel…</string>
+    <string name="import_failed">Δεν ήταν δυνατή η ανάγνωση του αρχείου: %s</string>
+    <string name="import_no_picker">Δεν βρέθηκε εφαρμογή επιλογής αρχείων σε αυτή τη συσκευή.</string>
     <string name="late_max">Η οθόνη καθυστέρησης μένει</string>
     <string name="leave">Αναχώρηση</string>
     <string name="leave_once">Άλλη ώρα αναχώρησης μία φορά</string>
