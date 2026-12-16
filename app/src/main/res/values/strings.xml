@@ -22,6 +22,8 @@
     <string name="import_none">No holiday dates found for %s in that file.</string>
     <string name="import_result">%d holiday ranges imported.</string>
     <string name="import_xlsx">Import Excel file…</string>
+    <string name="import_failed">Couldn\'t read that file: %s</string>
+    <string name="import_no_picker">No app to pick files was found on this device.</string>
     <string name="late_max">Running-late screen stays for</string>
     <string name="leave">Leave</string>
     <string name="leave_once">Leave time once</string>
@@ -105,7 +107,7 @@
     <string name="tab_steps">Routine</string>
     <string name="tab_week">Week</string>
     <string name="test_alarm">Test</string>
-    <string name="test_alarm_hint">Lock the tablet after tapping \"in 1 minute\" to check that it wakes up. The test runs a short 10-minute routine and gives no star.</string>
+    <string name="test_alarm_hint">Lock the tablet after tapping \"in 1 minute\" to check that it wakes up. The test runs today\'s real routine (or the next routine day\'s) and gives no star. On the kid screen, 1× to 60× make time run faster and ⏭ jumps to the next slice or question.</string>
     <string name="test_in_1_min">Test alarm in 1 minute</string>
     <string name="test_now">Start test routine now</string>
     <string name="tomorrow">Tomorrow</string>
@@ -128,8 +130,8 @@
     <string name="optional">optional</string>
     <string name="open_app_info">Open App info</string>
     <string name="perm_restricted_hint">If Android says \"App was denied access\" or \"Restricted setting\": open App info, tap ⋮ (top right), choose \"Allow restricted settings\", confirm, then tap Allow here again. Android does this for apps installed from an APK file. Without this permission the alarm still works through the full-screen notification.</string>
-    <string name="tab_preview">Preview</string>
-    <string name="preview_hint">The next seven mornings as they will run, with the minutes each step has. On days off, the usual routine is shown faded.</string>
+    <string name="tab_preview">Preview and test</string>
+    <string name="preview_hint">The next seven mornings as they will run: the wake-up slice, then each slice with its length. On days off, the usual routine is shown faded.</string>
     <string name="preview_minutes">%1$d min</string>
     <string name="routine_running">A routine is running</string>
     <string name="stop_routine">Stop routine</string>
@@ -164,4 +166,16 @@
     <string name="q_underwear">Fresh underwear?</string>
     <string name="q_snackbox">Znüni box packed?</string>
     <string name="q_bag">School bag ready?</string>
+    <string name="routine_questions">Questions any time</string>
+    <string name="routine_questions_hint">Asked at a set time before leaving, whatever slice is running. ✓ = done, 🕐 = ask again later. Questions inside a slice are set in the editor of that slice, above.</string>
+    <string name="question_minutes_before">Ask before leaving</string>
+    <string name="routine_sample">%1$s: wake %2$s, leave %3$s</string>
+    <string name="routine_bar_hint">Tall line: the slice is announced. Short marks: reminders. Dots: questions. Tap a slice to edit it.</string>
+    <string name="routine_leave_at">Out the door at leave time</string>
+    <string name="wake_slice">Wake up</string>
+    <string name="wake_slice_detail">%1$d min, from the wake time (Week tab) to the first slice. Gentle sound at the start, then quiet, and a short nudge just before the end.</string>
+    <string name="wake_sound">Gentle sound</string>
+    <string name="slice_says">What the clock says</string>
+    <string name="says_start">At the start</string>
+    <string name="says_after">after %1$s min</string>
 </resources>

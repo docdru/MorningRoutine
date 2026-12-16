@@ -131,6 +131,13 @@ fun SetupContent(firstRun: Boolean) {
         }
     }
 
+    TestCard()
+}
+
+/** Test the alarm and the routine. On the Preview tab, and linked from the permissions. */
+@Composable
+fun TestCard() {
+    val ctx = LocalContext.current
     SectionCard("🔔  " + stringResource(R.string.test_alarm)) {
         Text(stringResource(R.string.test_alarm_hint), fontSize = 14.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

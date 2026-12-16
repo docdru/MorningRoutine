@@ -84,6 +84,20 @@ class HolidayImportTest {
         assertFalse(HolidayImport.containsDoctype("<worksheet/>".toByteArray()))
     }
 
+    @Test fun readsStoredEntriesWithDataDescriptor() {
+        // ZipInputStream can't stream STORED entries that use a data descriptor; some exporters write those.
+        val xlsx = java.util.Base64.getDecoder().decode(
+            "UEsDBBQACAAAAAAAIQAAAAAAAAAAAAAAAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sPD94bWwgdmVyc2lvbj0iMS4wIj8+PHdvcmtzaGVldD48c2hlZXREYXRhPjxyb3c+PGMgcj0iQTEiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkdlbWVpbmRlPC90PjwvaXM+PC9jPjxjIHI9IkIxIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5TcG9ydGZlcmllbjwvdD48L2lzPjwvYz48L3Jvdz48cm93PjxjIHI9IkEyIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5Nw6RubmVkb3JmPC90PjwvaXM+PC9jPjxjIHI9IkIyIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4wOC4wMi4yMDI3IC0gMTkuMDIuMjAyNzwvdD48L2lzPjwvYz48L3Jvdz48L3NoZWV0RGF0YT48L3dvcmtzaGVldD5QSwcIjkbdjD0BAAA9AQAAUEsBAhQDFAAIAAAAAAAhAI5G3Yw9AQAAPQEAABgAAAAAAAAAAAAAAIABAAAAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbFBLBQYAAAAAAQABAEYAAACDAQAAAAA=",
+        )
+        val res = HolidayImport.fromXlsx(ByteArrayInputStream(xlsx), "Männedorf")
+        assertEquals(listOf(DateRange("2027-02-08", "2027-02-19", "Sportferien")), res.ranges)
+    }
+
+    @Test fun nonXlsxFileFailsCleanly() {
+        val r = runCatching { HolidayImport.fromXlsx(ByteArrayInputStream("not a zip".toByteArray()), "Männedorf") }
+        assertTrue(r.isFailure)
+    }
+
     private fun zip(vararg files: Pair<String, String>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { z ->

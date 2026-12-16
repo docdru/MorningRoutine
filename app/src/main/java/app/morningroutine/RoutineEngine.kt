@@ -40,8 +40,10 @@ data class RoutineUi(
     val treatIcon: String = "🎁",
     val treatEarned: Boolean = false,
     val wakeProgress: Float = 0f,
-    /** The parent's test run: shows a ✕ to stop it. */
+    /** The parent's test run: shows a ✕ to stop it, and speed controls. */
     val demo: Boolean = false,
+    /** Test run only: how many times faster than real time the routine runs. */
+    val speed: Int = 1,
 ) {
     val current: PlannedStep? get() = plan?.steps?.getOrNull(currentIndex)
     val upcoming: List<PlannedStep> get() = plan?.steps?.drop(currentIndex + 1)?.take(2).orEmpty()
@@ -53,11 +55,15 @@ data class RoutineUi(
             if (ps.step.id == key) return ps.step.icon
             ps.step.questions.forEach { q -> if (questionKey(ps.step.id, q) == key) return q.icon }
         }
+        plan?.questions?.forEach { pq -> if (questionKey(ROUTINE, pq.question) == key) return pq.question.icon }
         return null
     }
 }
 
 fun questionKey(stepId: String, q: Question) = "q:$stepId:${q.id}"
+
+/** Stands in for the step id in the key of a question of the whole routine. */
+const val ROUTINE = "routine"
 
 /**
  * Drives one morning: wake scene, step reminders, check-back questions, running late and the
@@ -87,13 +93,14 @@ class RoutineEngine(
     private val askCount = mutableMapOf<String, Int>()
     private val nextAsk = mutableMapOf<String, LocalDateTime>()
     private var lateNext: LocalDateTime? = null
+    private var wakeNudged = false
     private var wakeJob: Job? = null
     private var tickJob: Job? = null
     private var finishedAt: LocalDateTime? = null
     var onFinished: (() -> Unit)? = null
 
     fun start() {
-        val now = LocalDateTime.now()
+        val now = clock()
         val plan = if (demo) demoPlan(now) else Planner.current(now, settings) ?: Planner.plan(now.toLocalDate(), settings)
         if (plan == null) {
             _ui.value = _ui.value.copy(phase = Phase.DONE)
@@ -104,19 +111,29 @@ class RoutineEngine(
         val r = store.rewards.value
         _ui.value = RoutineUi(
             plan = plan, stars = r.stars, starGoal = settings.starGoal, treatIcon = settings.treatIcon, demo = demo,
+            speed = speed,
         )
+        // Questions of the whole routine. If the screen opens late, ones whose time already passed
+        // are still asked (one after the other), as long as it is before leave time.
+        for (pq in plan.questions) {
+            if (!now.isBefore(plan.leave)) continue
+            val key = questionKey(ROUTINE, pq.question)
+            questionVoice[key] = "q_${pq.question.id}" to pq.question.text
+            nextAsk[key] = pq.at
+        }
         // Steps whose time already passed when we start late (e.g. app opened mid-routine) are
         // announced only if they are the current one.
         tickJob = scope.launch {
             while (isActive) {
                 tick()
-                delay(1000)
+                // Faster test runs tick more often, so nothing is skipped between two ticks.
+                delay((1000 / speed).toLong().coerceIn(100, 1000))
             }
         }
     }
 
     private fun wakeSceneEnd(p: DayPlan): LocalDateTime {
-        val minutes = if (demo) 0.5 else settings.wakeSceneMinutes.toDouble()
+        val minutes = settings.wakeSceneMinutes.toDouble()
         val end = p.wake.plusSeconds((minutes * 60).toLong())
         val first = p.steps.firstOrNull()?.start
         return if (first != null && first.isBefore(end)) first else end
@@ -125,7 +142,7 @@ class RoutineEngine(
     private fun tick() {
         val s = _ui.value
         val p = s.plan ?: return
-        val now = LocalDateTime.now()
+        val now = clock()
         if (savedVolumes.isNotEmpty()) routineStreams.forEach(::enforceVolume)
         if (s.phase == Phase.STAR || s.phase == Phase.DONE) {
             val f = finishedAt
@@ -148,6 +165,18 @@ class RoutineEngine(
         if (s.phase == Phase.WAKE) {
             stopWakeScene()
             next = next.copy(phase = Phase.RUN)
+        }
+
+        // The wake-up slice is quiet after its gentle sound, until a short nudge just before the
+        // first slice starts (1 minute before, or halfway through the quiet part if that is shorter).
+        val firstStart = p.steps.firstOrNull { it.end.isAfter(it.start) }?.start
+        if (!wakeNudged && firstStart != null) {
+            val quiet = Duration.between(sceneEnd, firstStart).seconds
+            val nudgeAt = firstStart.minusSeconds(minOf(60L, quiet / 2))
+            if (quiet >= 20 && !now.isBefore(nudgeAt) && now.isBefore(firstStart)) {
+                wakeNudged = true
+                scope.launch { Tones.wakePhrase(0, 0.25); voice.say("wake", Kinds.REMINDER, chime = false) }
+            } else if (!now.isBefore(firstStart)) wakeNudged = true
         }
 
         // Running late
@@ -232,8 +261,43 @@ class RoutineEngine(
         }
     }
 
-    private fun scaled(minutes: Int): Long = (minutes * 60 * timeScale).toLong()
-    private var timeScale = 1.0
+    private fun scaled(minutes: Int): Long = minutes * 60L
+
+    // ---- Time. A real morning runs on the wall clock; the test run on a clock that can run
+    // faster and jump ahead, so a parent can watch a whole routine in a few minutes.
+    private var speed = if (demo) 10 else 1
+    private var realBase = System.nanoTime()
+    private var virtualBase = LocalDateTime.now()
+
+    private fun clock(): LocalDateTime =
+        if (!demo) LocalDateTime.now()
+        else virtualBase.plusNanos((System.nanoTime() - realBase) * speed)
+
+    private fun rebase(to: LocalDateTime = clock()) {
+        virtualBase = to
+        realBase = System.nanoTime()
+    }
+
+    /** Test run: change how fast time passes. */
+    fun setSpeed(x: Int) {
+        if (!demo) return
+        rebase()
+        speed = x.coerceIn(1, 120)
+        _ui.value = _ui.value.copy(speed = speed)
+    }
+
+    /** Test run: jump to just before the next slice (or the next question, if one comes first). */
+    fun skipAhead() {
+        if (!demo) return
+        val p = _ui.value.plan ?: return
+        if (_ui.value.phase == Phase.ASK) return
+        val now = clock()
+        val nextSlice = p.steps.map { it.start }.firstOrNull { it.isAfter(now) } ?: p.leave
+        val nextQuestion = nextAsk.values.filter { it.isAfter(now) }.minOrNull()
+        val target = listOfNotNull(nextSlice, nextQuestion).min()
+        if (_ui.value.phase == Phase.WAKE) skipWakeScene()
+        rebase(maxOf(now, target.minusSeconds(2)))
+    }
 
     /** Kid tapped ✓ on the question, or the step icon. */
     fun markDone(stepId: String) {
@@ -254,7 +318,7 @@ class RoutineEngine(
         val s = _ui.value
         val asked = askCount[stepId] ?: 0
         if (asked < settings.checkBackMaxRepeats) {
-            nextAsk[stepId] = LocalDateTime.now().plusMinutes(settings.checkBackRepeatMinutes.toLong())
+            nextAsk[stepId] = clock().plusMinutes(settings.checkBackRepeatMinutes.toLong())
         }
         val back = if (s.secondsLeft <= 0) Phase.LATE else Phase.RUN
         _ui.value = s.copy(phase = back, askStepId = null)
@@ -267,8 +331,8 @@ class RoutineEngine(
         val p = s.plan ?: return
         if (s.phase == Phase.STAR || s.phase == Phase.DONE) return
         stopWakeScene()
-        finishedAt = LocalDateTime.now()
-        val onTime = !LocalDateTime.now().isAfter(p.leave)
+        finishedAt = clock()
+        val onTime = !clock().isAfter(p.leave)
         if (onTime && !demo) {
             val today = p.date.toString()
             store.updateRewards { r ->
@@ -372,13 +436,19 @@ class RoutineEngine(
         voice.shutdown()
     }
 
-    /** A 10-minute compressed routine for the "test alarm" button. */
+    /**
+     * The test run: the real routine of today (or the next routine day), with its real slice
+     * lengths, moved so that it wakes now. It runs on the faster test clock.
+     */
     private fun demoPlan(now: LocalDateTime): DayPlan {
-        val leave = now.plusMinutes(10)
-        val weekday = now.dayOfWeek.value
-        val steps = settings.steps.filter { it.enabled && (it.weekdays.isEmpty() || weekday in it.weekdays) }
-        val total = steps.sumOf { it.minutes.coerceAtLeast(1) }.coerceAtLeast(1)
-        timeScale = 9.0 / total
-        return DayPlan(now.toLocalDate(), now, leave, Planner.slices(steps, leave, scale = timeScale))
+        var d = now.toLocalDate()
+        repeat(8) {
+            Planner.plan(d, settings, ignoreOff = true)?.let { return Planner.shifted(it, now) }
+            d = d.plusDays(1)
+        }
+        // Every weekday is off: a routine of the slices alone, leaving when they are done.
+        val steps = settings.steps.filter { it.enabled && it.weekdays.isEmpty() }
+        val leave = now.plusMinutes(steps.sumOf { it.minutes.coerceAtLeast(1) }.toLong().coerceAtLeast(1))
+        return DayPlan(now.toLocalDate(), now, leave, Planner.slices(steps, leave, now))
     }
 }

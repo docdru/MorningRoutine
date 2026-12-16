@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import app.morningroutine.Phase
 import app.morningroutine.R
 import app.morningroutine.RoutineUi
+import app.morningroutine.data.WAKE_COLOR
 import app.morningroutine.data.colorArgb
 import java.time.Duration
 
@@ -52,6 +53,9 @@ interface KidActions {
     fun out()
     fun skipWake()
     fun stop()
+    /** Test run only. */
+    fun setSpeed(x: Int)
+    fun skipAhead()
     fun openSettings()
 }
 
@@ -67,22 +71,29 @@ fun KidScreen(ui: RoutineUi, actions: KidActions) {
             Phase.DONE -> ByeScreen()
         }
         Gear(Modifier.align(Alignment.TopEnd), dark = ui.phase == Phase.WAKE, onLongPress = actions::openSettings)
-        if (ui.demo && ui.phase != Phase.DONE) StopTest(Modifier.align(Alignment.TopStart), dark = ui.phase == Phase.WAKE, onClick = actions::stop)
+        if (ui.demo && ui.phase != Phase.DONE) TestControls(Modifier.align(Alignment.TopStart), ui, dark = ui.phase == Phase.WAKE, actions)
     }
 }
 
-/** Only in the test routine: a plain ✕ that ends it straight away. */
+/** Only in the test routine: ✕ ends it, the speeds make time run faster, ⏭ jumps to the next slice or question. */
 @Composable
-private fun StopTest(modifier: Modifier, dark: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier
-            .padding(12.dp)
-            .size(56.dp)
-            .clip(CircleShape)
-            .background((if (dark) Color.White else Ink).copy(alpha = 0.12f))
-            .clickable(onClick = onClick),
+private fun TestControls(modifier: Modifier, ui: RoutineUi, dark: Boolean, actions: KidActions) {
+    val fg = if (dark) Color.White else Ink
+    @Composable
+    fun Pill(label: String, selected: Boolean = false, onClick: () -> Unit) = Box(
+        Modifier
+            .height(52.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .background(if (selected) fg else fg.copy(alpha = 0.12f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text("✕", fontSize = 26.sp, color = if (dark) Color.White else Ink) }
+    ) { Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (selected) (if (dark) Ink else Color.White) else fg) }
+    Row(modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Pill("✕", onClick = actions::stop)
+        listOf(1, 10, 30, 60).forEach { x -> Pill("$x×", ui.speed == x) { actions.setSpeed(x) } }
+        Pill("⏭", onClick = actions::skipAhead)
+    }
 }
 
 /** A small, faint gear. Long-press opens the PIN screen; a tap does nothing. */
@@ -99,20 +110,21 @@ fun Gear(modifier: Modifier, dark: Boolean = false, onLongPress: () -> Unit) {
     ) { Text("⚙", fontSize = 22.sp, color = (if (dark) Color.White else Ink).copy(alpha = 0.25f)) }
 }
 
+/** The circle: a sun slice from wake time to the first step, then one slice per step. */
 private fun slicesFor(ui: RoutineUi): List<DiscSlice> {
     val p = ui.plan ?: return emptyList()
-    val first = p.steps.firstOrNull { it.end.isAfter(it.start) }?.start ?: return emptyList()
-    val total = Duration.between(first, p.leave).seconds.toFloat().coerceAtLeast(1f)
-    fun frac(t: java.time.LocalDateTime) = (Duration.between(first, t).seconds / total).coerceIn(0f, 1f)
-    return p.steps.mapIndexed { i, ps -> DiscSlice(ps.step.icon, Color(ps.step.colorArgb(i)), frac(ps.start), frac(ps.end)) }
+    val total = Duration.between(p.wake, p.leave).seconds.toFloat().coerceAtLeast(1f)
+    fun frac(t: java.time.LocalDateTime) = (Duration.between(p.wake, t).seconds / total).coerceIn(0f, 1f)
+    val first = p.steps.firstOrNull()?.start ?: p.leave
+    val wake = DiscSlice("☀️", Color(WAKE_COLOR), 0f, frac(first))
+    return listOf(wake) + p.steps.mapIndexed { i, ps -> DiscSlice(ps.step.icon, Color(ps.step.colorArgb(i)), frac(ps.start), frac(ps.end)) }
 }
 
-/** How far through the routine we are: 0 before the first slice, 1 at leave time. */
+/** How far through the morning we are: 0 at wake time, 1 at leave time. */
 private fun progressOf(ui: RoutineUi): Float {
     val p = ui.plan ?: return 0f
-    val first = p.steps.firstOrNull { it.end.isAfter(it.start) }?.start ?: return 0f
-    val total = Duration.between(first, p.leave).seconds.toFloat().coerceAtLeast(1f)
-    return (Duration.between(first, ui.now).seconds / total).coerceIn(0f, 1f)
+    val total = Duration.between(p.wake, p.leave).seconds.toFloat().coerceAtLeast(1f)
+    return (Duration.between(p.wake, ui.now).seconds / total).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -137,7 +149,7 @@ private fun WakeScene(ui: RoutineUi, actions: KidActions) {
             drawCircle(lerp(Color(0xFF223330), Color(0xFF7FBF6A), t), size.width * 0.55f, Offset(size.width * 0.85f, size.height * 1.5f))
         }
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 64.dp).fillMaxHeight(0.62f)) {
-            SliceDisc(slicesFor(ui), 0f, Modifier.alpha(0.9f))
+            SliceDisc(slicesFor(ui), 0f, Modifier.alpha(0.9f), currentIndex = 0)
         }
     }
 }
@@ -148,7 +160,8 @@ private fun RunScreen(ui: RoutineUi, actions: KidActions) {
     Box(Modifier.fillMaxSize().background(Cream).padding(20.dp), contentAlignment = Alignment.Center) {
         SliceDisc(
             slicesFor(ui), progressOf(ui), Modifier.fillMaxHeight(),
-            currentIndex = ui.currentIndex,
+            // +1 for the wake-up slice in front; before the first step that one is current.
+            currentIndex = ui.currentIndex + 1,
             onCurrentClick = cur?.let { c -> { actions.done(c.step.id) } },
         )
     }
