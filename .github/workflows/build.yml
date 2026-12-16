@@ -3,8 +3,14 @@ name: Build APK
 on:
   push:
     branches: [main]
+    tags: ["v*"] # a version tag such as v1.2.0 publishes a proper release for the in-app updater
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish a release from main, e.g. 1.2.0 (creates tag v1.2.0). Empty = just build."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -12,7 +18,29 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
+      - name: Release version (tag push or manual run with a version)
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          v=""
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            v="${GITHUB_REF_NAME#v}"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -n "$INPUT_VERSION" ]; then
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::Releases are published from main only."; exit 1
+            fi
+            v="${INPUT_VERSION#v}"
+          fi
+          if [ -n "$v" ] && ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like 1.2.0 (tag v1.2.0), got '$v'."; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "MR_VERSION=$v" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v7
 
       - uses: actions/setup-java@v6
@@ -29,8 +57,8 @@ jobs:
           if [ -n "$MR_KEYSTORE_B64" ]; then
             echo "$MR_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "MR_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          elif [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            echo "::error::MR_KEYSTORE_B64 is missing: refusing to publish a debug-signed APK from main."
+          elif { [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; } || [ -n "$MR_VERSION" ]; then
+            echo "::error::MR_KEYSTORE_B64 is missing: refusing to publish a debug-signed APK."
             exit 1
           else
             echo "No signing secret: the release APK is signed with a throwaway debug key."
@@ -46,7 +74,10 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/MorningRoutine-${GITHUB_RUN_NUMBER}.apk"
+          # The updater reads the version code from the end of the name.
+          name="MorningRoutine-${GITHUB_RUN_NUMBER}.apk"
+          [ -n "$MR_VERSION" ] && name="MorningRoutine-${MR_VERSION}-${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "out/$name"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -74,3 +105,32 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest out/*.apk --target "$GITHUB_SHA" --prerelease --title "Latest build #${GITHUB_RUN_NUMBER}" \
             --notes "Built from ${GITHUB_SHA}. Download the APK below and open it on the tablet to install."
+
+  tagged-release:
+    # A proper release (not a prerelease): the only kind the in-app updater installs.
+    needs: build
+    if: needs.build.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: MorningRoutine-apk
+          path: out
+
+      - name: Publish release v${{ needs.build.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          export GH_REPO="$GITHUB_REPOSITORY"
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # Made by hand on GitHub (Releases -> Draft a new release): add the APK and mark it latest.
+            gh release upload "$tag" out/*.apk --clobber
+            gh release edit "$tag" --draft=false --prerelease=false --latest
+          else
+            gh release create "$tag" out/*.apk --target "$GITHUB_SHA" --latest --title "Morning Routine $VERSION" \
+              --generate-notes
+          fi

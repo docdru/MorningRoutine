@@ -45,6 +45,19 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
    restricted, open App info, tap ⋮ and choose "Allow restricted settings" first.
 4. Tap **Test alarm in 1 minute**, lock the tablet, and check that it wakes up.
 
+### Updates
+
+The app updates itself from the [tagged releases](../../releases) on GitHub (like `v1.2.0`), never from the
+rolling `latest` test build. It checks when the settings open (at most every 6 hours) and under
+**Settings → Updates → Check now**. When a newer version is there, tap **Download and install**: the app
+downloads the APK, checks its SHA-256 and version, and Android asks for one tap to confirm. The first time,
+Android asks to allow "Install unknown apps" for Morning Routine. Settings, stars and alarms are kept, and
+the alarm is rescheduled after the update. Updating is disabled while a routine is on screen.
+
+"Newer" means a higher version code (the build number at the end of the APK name), because Android only
+installs a higher version code over the old app. A tablet running a newer `latest` test build is therefore
+not offered an older release.
+
 ## Voice
 
 All sentences live in [`app/src/main/assets/voice/lines.json`](app/src/main/assets/voice/lines.json): a
@@ -85,7 +98,11 @@ The Swiss German and Greek lines are drafts and should be proofread before gener
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-GitHub Actions builds the APK on every push and pull request. Release signing uses the repository secrets
+GitHub Actions builds the APK on every push and pull request. Every push to `main` replaces the `latest`
+prerelease (for testing). To publish a version for the in-app updater, either run **Actions → Build APK →
+Run workflow** on `main` with a version such as `1.2.0`, or push a tag `v1.2.0` (also works by creating the
+release on GitHub with a new tag). The workflow builds the signed APK as `MorningRoutine-1.2.0-<build>.apk`
+and publishes release `v1.2.0` as the latest release. Release signing uses the repository secrets
 `MR_KEYSTORE_B64`, `MR_KEYSTORE_PASSWORD`, `MR_KEY_ALIAS` and `MR_KEY_PASSWORD`; keep the same key so updates
 install over the old version.
 
