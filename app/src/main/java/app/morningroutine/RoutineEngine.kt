@@ -53,11 +53,15 @@ data class RoutineUi(
             if (ps.step.id == key) return ps.step.icon
             ps.step.questions.forEach { q -> if (questionKey(ps.step.id, q) == key) return q.icon }
         }
+        plan?.questions?.forEach { pq -> if (questionKey(ROUTINE, pq.question) == key) return pq.question.icon }
         return null
     }
 }
 
 fun questionKey(stepId: String, q: Question) = "q:$stepId:${q.id}"
+
+/** Stands in for the step id in the key of a question of the whole routine. */
+const val ROUTINE = "routine"
 
 /**
  * Drives one morning: wake scene, step reminders, check-back questions, running late and the
@@ -105,6 +109,14 @@ class RoutineEngine(
         _ui.value = RoutineUi(
             plan = plan, stars = r.stars, starGoal = settings.starGoal, treatIcon = settings.treatIcon, demo = demo,
         )
+        // Questions of the whole routine. Ones whose time passed more than a minute ago (the screen
+        // was opened late) are not asked any more.
+        for (pq in plan.questions) {
+            if (Duration.between(pq.at, now).seconds > 60) continue
+            val key = questionKey(ROUTINE, pq.question)
+            questionVoice[key] = "q_${pq.question.id}" to pq.question.text
+            nextAsk[key] = pq.at
+        }
         // Steps whose time already passed when we start late (e.g. app opened mid-routine) are
         // announced only if they are the current one.
         tickJob = scope.launch {
@@ -379,6 +391,9 @@ class RoutineEngine(
         val steps = settings.steps.filter { it.enabled && (it.weekdays.isEmpty() || weekday in it.weekdays) }
         val total = steps.sumOf { it.minutes.coerceAtLeast(1) }.coerceAtLeast(1)
         timeScale = 9.0 / total
-        return DayPlan(now.toLocalDate(), now, leave, Planner.slices(steps, leave, scale = timeScale))
+        return DayPlan(
+            now.toLocalDate(), now, leave, Planner.slices(steps, leave, scale = timeScale),
+            Planner.routineQuestions(settings.questions, weekday, leave, notBefore = now, scale = timeScale),
+        )
     }
 }

@@ -164,4 +164,7 @@
     <string name="q_underwear">Fresh underwear?</string>
     <string name="q_snackbox">Znüni box packed?</string>
     <string name="q_bag">School bag ready?</string>
+    <string name="routine_questions">Questions any time</string>
+    <string name="routine_questions_hint">Asked at a set time before leaving, whatever slice is running. ✓ = done, 🕐 = ask again later. Questions inside a slice are set on the slice below.</string>
+    <string name="question_minutes_before">Ask before leaving</string>
 </resources>

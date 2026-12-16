@@ -8,11 +8,15 @@ import java.time.LocalTime
 /** A step placed on a concrete morning: a time slice from [start] to [end]. */
 data class PlannedStep(val step: Step, val start: LocalDateTime, val end: LocalDateTime = start)
 
+/** A question of the whole routine placed on a concrete morning. */
+data class PlannedQuestion(val question: Question, val at: LocalDateTime)
+
 data class DayPlan(
     val date: LocalDate,
     val wake: LocalDateTime,
     val leave: LocalDateTime,
     val steps: List<PlannedStep>,
+    val questions: List<PlannedQuestion> = emptyList(),
 )
 
 enum class OffReason { NONE, WEEKDAY_OFF, SKIPPED, SCHOOL_HOLIDAY, PUBLIC_HOLIDAY }
@@ -56,7 +60,7 @@ object Planner {
         if (!leave.isAfter(wake)) leave = wake.plusMinutes(30)
         val weekday = date.dayOfWeek.value
         val active = s.steps.filter { it.enabled && (it.weekdays.isEmpty() || weekday in it.weekdays) }
-        return DayPlan(date, wake, leave, slices(active, leave, wake))
+        return DayPlan(date, wake, leave, slices(active, leave, wake), routineQuestions(s.questions, weekday, leave, wake))
     }
 
     /**
@@ -81,6 +85,20 @@ object Planner {
             }
         }
     }
+
+    /**
+     * Questions of the whole routine for [weekday], each [Question.minutesBefore] before [leave]
+     * (times [scale] for the test run), never before [notBefore], in the order they are asked.
+     */
+    fun routineQuestions(
+        questions: List<Question>, weekday: Int, leave: LocalDateTime, notBefore: LocalDateTime? = null, scale: Double = 1.0,
+    ): List<PlannedQuestion> = questions
+        .filter { it.enabled && (it.weekdays.isEmpty() || weekday in it.weekdays) }
+        .map { q ->
+            val at = leave.minusSeconds((q.minutesBefore.coerceAtLeast(0) * 60 * scale).toLong())
+            PlannedQuestion(q, if (notBefore != null && at.isBefore(notBefore)) notBefore else at)
+        }
+        .sortedBy { it.at }
 
     /**
      * When the extra reminders of a slice of [length] fall, as fractions of it. "log" puts them

@@ -45,6 +45,10 @@ data class Question(
     val atMinute: Int = 1,
     val text: String = "",
     val enabled: Boolean = true,
+    /** Only for questions of the whole routine (not in a slice): asked this many minutes before leaving. */
+    val minutesBefore: Int = 0,
+    /** Only for questions of the whole routine: ISO days to ask on. Empty = every routine day. */
+    val weekdays: Set<Int> = emptySet(),
 )
 
 @Serializable
@@ -83,6 +87,8 @@ data class Settings(
     /** UI language: "" = system, en, de, el */
     val uiLanguage: String = "",
     val checkBackRepeatMinutes: Int = 2,
+    /** Questions not tied to a slice, each asked at a set time before leaving. */
+    val questions: List<Question> = emptyList(),
     /** How reminders spread over a slice: "log" = closer together toward its end, "even". */
     val reminderSpacing: String = "log",
     val checkBackMaxRepeats: Int = 3,

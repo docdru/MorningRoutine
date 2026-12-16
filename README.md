@@ -15,7 +15,8 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
   the door slice ends the routine.
 - **Each slice** is announced when it starts, then reminds N times, closer together toward its end
   (1/2, 3/4, 7/8 of the slice) or evenly spread.
-- **Questions** during a slice ("Fresh underwear?", "Znüni box packed?", "School bag ready?" or your own) and
+- **Questions** during a slice or at a set time before leaving, whatever slice is running ("Fresh underwear?",
+  "Znüni box packed?", "School bag ready?" or your own), and
   check-back questions after a step: ✓ (done) or 🕐 (not yet, ask again in 2 minutes, up to 3 times).
 - **Running late:** orange screen with "+N" minutes, a door icon and the steps still open.
 - **Stars:** one per morning out the door before the disc ends, a streak, and a treat after N stars.

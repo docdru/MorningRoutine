@@ -69,4 +69,20 @@ class SlicesTest {
         assertEquals(0xFF123456, Step("a", "x", color = "FF123456").colorArgb(3))
         assertEquals(0xFFB79CF0, Step("a", "x", color = "nonsense").colorArgb(1))
     }
+
+    @Test fun routineQuestionsAreAskedBeforeLeaveOnTheirDays() {
+        val qs = s.copy(questions = listOf(
+            Question("underwear", "🩲", minutesBefore = 30),
+            Question("bag", "🎒", minutesBefore = 5, weekdays = setOf(3)),
+            Question("early", "🙋", minutesBefore = 120),
+            Question("off", "🙋", minutesBefore = 10, enabled = false),
+        ))
+        val tue = Planner.plan(LocalDate.of(2026, 12, 8), qs)!!
+        assertEquals(listOf("early", "underwear"), tue.questions.map { it.question.id })
+        assertEquals(tue.wake, tue.questions[0].at) // never before wake
+        assertEquals(LocalDateTime.of(2026, 12, 8, 7, 20), tue.questions[1].at)
+        val wed = Planner.plan(LocalDate.of(2026, 12, 9), qs)!!
+        assertEquals(LocalDateTime.of(2026, 12, 9, 7, 40), wed.questions.last().at)
+        assertEquals("bag", wed.questions.last().question.id)
+    }
 }

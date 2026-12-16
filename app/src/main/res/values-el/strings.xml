@@ -164,4 +164,7 @@
     <string name="q_underwear">Καθαρό εσώρουχο;</string>
     <string name="q_snackbox">Δεκατιανό στην τσάντα;</string>
     <string name="q_bag">Έτοιμη η τσάντα;</string>
+    <string name="routine_questions">Ερωτήσεις σε σταθερή ώρα</string>
+    <string name="routine_questions_hint">Γίνονται σε σταθερή ώρα πριν την αναχώρηση, όποιο τμήμα κι αν τρέχει. ✓ = έγινε, 🕐 = ρώτα ξανά αργότερα. Τις ερωτήσεις μέσα σε ένα τμήμα τις ορίζετε παρακάτω στο τμήμα.</string>
+    <string name="question_minutes_before">Ερώτηση πριν την αναχώρηση</string>
 </resources>

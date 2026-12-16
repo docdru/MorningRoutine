@@ -281,6 +281,60 @@ fun questionName(q: Question): String = when (q.id) {
     else -> q.text.ifBlank { stringResource(R.string.question_custom) }
 }
 
+/** Questions not tied to a slice: asked at a set time before leaving, e.g. "Fresh underwear?". */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RoutineQuestionsCard(s: Settings, update: ((Settings) -> Settings) -> Unit) {
+    val voice = rememberVoice()
+    val scope = rememberCoroutineScope()
+    SectionCard("🙋  " + stringResource(R.string.routine_questions)) {
+        Hint(stringResource(R.string.routine_questions_hint))
+        s.questions.forEach { q ->
+            fun putQ(n: Question) = update { st -> st.copy(questions = st.questions.map { if (it.id == q.id) n else it }) }
+            key(q.id) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconPicker(q.icon) { putQ(q.copy(icon = it)) }
+                    Text(questionName(q), Modifier.weight(1f))
+                    if (voice.hasLines("q_${q.id}", Kinds.CHECKBACK)) {
+                        TextButton(onClick = { scope.launch { voice.say("q_${q.id}", Kinds.CHECKBACK) } }) { Text("▶") }
+                    }
+                    TextButton(onClick = { update { st -> st.copy(questions = st.questions.filter { it.id != q.id }) } }) { Text("✕") }
+                }
+                if (LIBRARY_QUESTIONS.none { it.id == q.id }) {
+                    OutlinedTextField(q.text, { putQ(q.copy(text = it)) }, label = { Text(stringResource(R.string.question_text)) }, singleLine = true)
+                }
+                LabeledRow(stringResource(R.string.question_minutes_before)) {
+                    Stepper(q.minutesBefore, 0..120, " min") { putQ(q.copy(minutesBefore = it)) }
+                }
+                FlowRow {
+                    Chip(stringResource(R.string.every_day), q.weekdays.isEmpty()) { putQ(q.copy(weekdays = emptySet())) }
+                    for (d in 1..7) {
+                        Chip(dayName(d, TextStyle.SHORT), d in q.weekdays) {
+                            putQ(q.copy(weekdays = if (d in q.weekdays) q.weekdays - d else q.weekdays + d))
+                        }
+                    }
+                }
+            }
+        }
+        var addOpen by remember { mutableStateOf(false) }
+        Box {
+            Button(onClick = { addOpen = true }) { Text("+ " + stringResource(R.string.add_question)) }
+            DropdownMenu(addOpen, { addOpen = false }) {
+                LIBRARY_QUESTIONS.filter { lq -> s.questions.none { it.id == lq.id } }.forEach { lq ->
+                    DropdownMenuItem(text = { Text(lq.icon + "  " + questionName(lq)) }, onClick = {
+                        update { st -> st.copy(questions = st.questions + lq.copy(minutesBefore = 15)) }
+                        addOpen = false
+                    })
+                }
+                DropdownMenuItem(text = { Text("🙋  " + stringResource(R.string.question_custom)) }, onClick = {
+                    update { st -> st.copy(questions = st.questions + Question("custom-" + System.currentTimeMillis(), "🙋", minutesBefore = 15)) }
+                    addOpen = false
+                })
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StepsTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
@@ -295,6 +349,7 @@ private fun StepsTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
             Chip(stringResource(R.string.spacing_even), s.reminderSpacing == "even") { update { it.copy(reminderSpacing = "even") } }
         }
     }
+    RoutineQuestionsCard(s, update)
     s.steps.forEachIndexed { index, step ->
         fun put(n: Step) = update { st -> st.copy(steps = st.steps.map { if (it.id == step.id) n else it }) }
         fun move(by: Int) = update { st ->
