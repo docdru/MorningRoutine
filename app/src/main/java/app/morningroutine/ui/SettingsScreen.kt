@@ -88,6 +88,7 @@ enum class Tab(val label: Int, val icon: String) {
     LANGUAGE(R.string.tab_language, "🌐"),
     REMOTE(R.string.tab_remote, "💻"),
     SETUP(R.string.tab_setup, "✅"),
+    UPDATE(R.string.tab_update, "⬇️"),
     PIN(R.string.tab_pin, "🔒"),
 }
 
@@ -125,6 +126,7 @@ fun SettingsScreen(onClose: () -> Unit) {
             Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
         ) {
             RunningRoutineCard()
+            if (tab != Tab.UPDATE) UpdateBanner()
             when (tab) {
                 Tab.WEEK -> WeekTab(s, update)
                 Tab.STEPS -> StepsTab(s, update)
@@ -135,6 +137,7 @@ fun SettingsScreen(onClose: () -> Unit) {
                 Tab.LANGUAGE -> LanguageTab(s, update)
                 Tab.REMOTE -> RemoteTab(s, update)
                 Tab.SETUP -> SetupContent(firstRun = false)
+                Tab.UPDATE -> UpdateTab()
                 Tab.PIN -> PinTab(s, update)
             }
         }

@@ -17,8 +17,11 @@ android {
         applicationId = "app.morningroutine"
         minSdk = 33
         targetSdk = 36
+        // The build workflow's run number, so every CI build (tagged release or not) installs over the last.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-        versionName = "0.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        // MR_VERSION is set by CI for tagged releases (v1.2.0 -> "1.2.0"); other builds are "0.1.<run>".
+        versionName = System.getenv("MR_VERSION")?.takeIf { it.isNotBlank() }
+            ?: ("0.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0"))
     }
 
     signingConfigs {
