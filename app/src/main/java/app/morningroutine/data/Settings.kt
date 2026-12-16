@@ -45,6 +45,10 @@ data class Question(
     val atMinute: Int = 1,
     val text: String = "",
     val enabled: Boolean = true,
+    /** Only for questions of the whole routine (not in a slice): asked this many minutes before leaving. */
+    val minutesBefore: Int = 0,
+    /** Only for questions of the whole routine: ISO days to ask on. Empty = every routine day. */
+    val weekdays: Set<Int> = emptySet(),
 )
 
 @Serializable
@@ -83,6 +87,8 @@ data class Settings(
     /** UI language: "" = system, en, de, el */
     val uiLanguage: String = "",
     val checkBackRepeatMinutes: Int = 2,
+    /** Questions not tied to a slice, each asked at a set time before leaving. */
+    val questions: List<Question> = emptyList(),
     /** How reminders spread over a slice: "log" = closer together toward its end, "even". */
     val reminderSpacing: String = "log",
     val checkBackMaxRepeats: Int = 3,
@@ -124,8 +130,11 @@ fun defaultSteps(): List<Step> = listOf(
 
 /** Slice colours, light enough for dark icons and different in lightness, not only hue. */
 val SLICE_COLORS = listOf(
-    "FFF5C542", "FFB79CF0", "FFF59A4A", "FF6DB3F2", "FF8BD16A", "FF4CC9B0", "FFF2766B", "FFF48FB1",
+    "FFB79CF0", "FFF59A4A", "FF6DB3F2", "FF8BD16A", "FF4CC9B0", "FFF2766B", "FFF48FB1", "FFF5C542",
 )
+
+/** The wake-up slice (from wake time to the first slice) is always sun yellow. */
+const val WAKE_COLOR = 0xFFF5C542
 
 /**
  * Questions with recorded lines in the sentence library. Keep in step with the "q_<id>" keys in

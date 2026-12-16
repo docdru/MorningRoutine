@@ -105,7 +105,7 @@
     <string name="tab_steps">Ρουτίνα</string>
     <string name="tab_week">Εβδομάδα</string>
     <string name="test_alarm">Δοκιμή</string>
-    <string name="test_alarm_hint">Μετά το \"σε 1 λεπτό\" κλειδώστε το tablet για να δείτε αν ξυπνά. Η δοκιμή είναι μια σύντομη ρουτίνα 10 λεπτών χωρίς αστέρι.</string>
+    <string name="test_alarm_hint">Κλειδώστε το tablet αφού πατήσετε \"σε 1 λεπτό\" για να ελέγξετε ότι ξυπνά. Η δοκιμή τρέχει την πραγματική ρουτίνα της ημέρας (ή της επόμενης ημέρας ρουτίνας) και δεν δίνει αστέρι. Στην οθόνη του παιδιού, το 1× έως 60× κάνει τον χρόνο να τρέχει πιο γρήγορα και το ⏭ πηγαίνει στο επόμενο τμήμα ή ερώτηση.</string>
     <string name="test_in_1_min">Δοκιμή σε 1 λεπτό</string>
     <string name="test_now">Έναρξη δοκιμής τώρα</string>
     <string name="tomorrow">Αύριο</string>
@@ -128,8 +128,8 @@
     <string name="optional">προαιρετικό</string>
     <string name="open_app_info">Άνοιγμα πληροφοριών εφαρμογής</string>
     <string name="perm_restricted_hint">Αν το Android πει \"Δεν επιτρέπεται η πρόσβαση\" ή \"Περιορισμένη ρύθμιση\": ανοίξτε τις πληροφορίες εφαρμογής, πατήστε ⋮ (πάνω δεξιά), επιλέξτε \"Να επιτρέπονται οι περιορισμένες ρυθμίσεις\", επιβεβαιώστε και πατήστε ξανά Να επιτρέπεται εδώ. Το Android το κάνει για εφαρμογές από αρχείο APK. Χωρίς αυτή την άδεια το ξυπνητήρι λειτουργεί μέσω της ειδοποίησης πλήρους οθόνης.</string>
-    <string name="tab_preview">Προεπισκόπηση</string>
-    <string name="preview_hint">Τα επόμενα επτά πρωινά όπως θα εξελιχθούν, με τα λεπτά κάθε βήματος. Τις μέρες χωρίς ρουτίνα η συνηθισμένη ρουτίνα εμφανίζεται αχνή.</string>
+    <string name="tab_preview">Προεπισκόπηση και δοκιμή</string>
+    <string name="preview_hint">Τα επόμενα επτά πρωινά όπως θα εξελιχθούν: το τμήμα του ξυπνήματος και μετά κάθε τμήμα με τη διάρκειά του. Τις μέρες χωρίς ρουτίνα η συνηθισμένη ρουτίνα εμφανίζεται αχνή.</string>
     <string name="preview_minutes">%1$d λεπ.</string>
     <string name="routine_running">Μια ρουτίνα είναι σε εξέλιξη</string>
     <string name="stop_routine">Τέλος ρουτίνας</string>
@@ -164,4 +164,16 @@
     <string name="q_underwear">Καθαρό εσώρουχο;</string>
     <string name="q_snackbox">Δεκατιανό στην τσάντα;</string>
     <string name="q_bag">Έτοιμη η τσάντα;</string>
+    <string name="routine_questions">Ερωτήσεις σε σταθερή ώρα</string>
+    <string name="routine_questions_hint">Γίνονται σε σταθερή ώρα πριν την αναχώρηση, όποιο τμήμα κι αν τρέχει. ✓ = έγινε, 🕐 = ρώτα ξανά αργότερα. Τις ερωτήσεις μέσα σε ένα τμήμα τις ορίζετε πιο πάνω, στις ρυθμίσεις του τμήματος.</string>
+    <string name="question_minutes_before">Ερώτηση πριν την αναχώρηση</string>
+    <string name="routine_sample">%1$s: ξύπνημα %2$s, αναχώρηση %3$s</string>
+    <string name="routine_bar_hint">Μακριά γραμμή: το τμήμα ανακοινώνεται. Κοντές γραμμές: υπενθυμίσεις. Τελείες: ερωτήσεις. Πατήστε ένα τμήμα για να το αλλάξετε.</string>
+    <string name="routine_leave_at">Έξω από την πόρτα την ώρα αναχώρησης</string>
+    <string name="wake_slice">Ξύπνημα</string>
+    <string name="wake_slice_detail">%1$d λεπτά, από την ώρα αφύπνισης (καρτέλα Εβδομάδα) ως το πρώτο τμήμα. Απαλός ήχος στην αρχή, μετά ησυχία και ένα μικρό σκούντημα λίγο πριν το τέλος.</string>
+    <string name="wake_sound">Απαλός ήχος</string>
+    <string name="slice_says">Τι λέει το ρολόι</string>
+    <string name="says_start">Στην αρχή</string>
+    <string name="says_after">μετά από %1$s λεπτά</string>
 </resources>
