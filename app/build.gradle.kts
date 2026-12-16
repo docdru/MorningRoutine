@@ -10,7 +10,12 @@ val releaseStore = System.getenv("MR_KEYSTORE_FILE")
 
 android {
     namespace = "app.morningroutine"
-    compileSdk = 36
+    // Compose BOM 2026.12 needs compileSdk 37.1+. targetSdk stays 36 (no new runtime behavior).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "app.morningroutine"
