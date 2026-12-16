@@ -127,7 +127,10 @@ val SLICE_COLORS = listOf(
     "FFF5C542", "FFB79CF0", "FFF59A4A", "FF6DB3F2", "FF8BD16A", "FF4CC9B0", "FFF2766B", "FFF48FB1",
 )
 
-/** Questions with recorded lines in the sentence library (key "q_<id>"). */
+/**
+ * Questions with recorded lines in the sentence library. Keep in step with the "q_<id>" keys in
+ * assets/voice/lines.json: a question listed here without lines falls back to the tablet voice.
+ */
 val LIBRARY_QUESTIONS = listOf(
     Question("underwear", "🩲"),
     Question("snackbox", "🍱"),
