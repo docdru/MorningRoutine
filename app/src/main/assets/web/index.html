@@ -59,8 +59,8 @@
   </section>
 
   <section>
-    <h2>Routine steps</h2>
-    <p class="muted">Minutes are counted back from leave time. "Ask after" = minutes until the "done?" question (0 = never). No days ticked = every routine day.</p>
+    <h2>Routine slices</h2>
+    <p class="muted">The routine is a row of time slices that ends at leave time, in this order. "Min" = how long the slice lasts, "Reminders" = extra reminders during it, "Ask after" = minutes until the "done?" question (0 = never). No days ticked = every routine day. Colours and questions are set on the tablet.</p>
     <table id="steps"></table>
     <p><button onclick="addStep()">+ Add step</button></p>
   </section>
@@ -123,7 +123,7 @@
 <script>
 const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const LANGS = { en: "English", de: "Deutsch", gsw: "Züritüütsch", el: "Ελληνικά" };
-const ICONS = ["👕","🥣","🪥","🍎","👟","🚪","🏊","🎒","🧥","🧢","🧤","🚽","🧼","💧","📚","🎻","⚽","🥾","☔","🍞","🥛","💊","🛏️","🧦","🚲"];
+const ICONS = ["👕","🥣","🪥","🍎","👟","🚪","🏊","🎒","🧥","🧢","🧤","🚽","🧼","💧","📚","🎻","⚽","🥾","☔","🍞","🥛","💊","🛏️","🧦","🚲","🩲","🍱","🧸","🙋"];
 const NAMES = { dressed:"Get dressed", breakfast:"Breakfast", teeth:"Brush teeth", znueni:"Pack Znüni", shoes:"Shoes and jacket", door:"Out the door", swim:"Swim gear" };
 let PIN = "", S = null;
 
@@ -170,7 +170,7 @@ function render() {
   }
   $("week").innerHTML = h;
   // steps
-  h = "<tr><th>On</th><th>Icon</th><th>Step</th><th>Min before</th><th>Ask after</th><th>Days</th><th></th></tr>";
+  h = "<tr><th>On</th><th>Icon</th><th>Step</th><th>Min</th><th>Reminders</th><th>Ask after</th><th>Days</th><th></th></tr>";
   S.steps.forEach((s, i) => {
     const icons = ICONS.map(ic => `<option ${ic === s.icon ? "selected" : ""}>${esc(ic)}</option>`).join("");
     const days = [1,2,3,4,5,6,7].map(d => `<label><input type="checkbox" ${s.weekdays.includes(d) ? "checked" : ""} onchange="toggleDay(${i},${d},this.checked)">${DAYS[d].slice(0,2)}</label>`).join("");
@@ -178,10 +178,12 @@ function render() {
     h += `<tr><td><input type="checkbox" ${s.enabled ? "checked" : ""} onchange="S.steps[${i}].enabled=this.checked"></td>
       <td><select class="icon" onchange="S.steps[${i}].icon=this.value">${icons}</select></td>
       <td>${name}</td>
-      <td><input type="number" min="0" max="90" value="${s.minutesBefore}" onchange="S.steps[${i}].minutesBefore=+this.value"></td>
+      <td><input type="number" min="1" max="60" value="${s.minutes}" onchange="S.steps[${i}].minutes=Math.max(1,+this.value)"></td>
+      <td><input type="number" min="0" max="6" value="${s.reminders}" onchange="S.steps[${i}].reminders=+this.value"></td>
       <td><input type="number" min="0" max="30" value="${s.checkBackAfter}" onchange="S.steps[${i}].checkBackAfter=+this.value"></td>
       <td class="days">${days}</td>
-      <td>${NAMES[s.id] ? "" : `<button onclick="S.steps.splice(${i},1);render()">✕</button>`}</td></tr>`;
+      <td><button onclick="moveStep(${i},-1)" ${i === 0 ? "disabled" : ""}>▲</button><button onclick="moveStep(${i},1)" ${i === S.steps.length - 1 ? "disabled" : ""}>▼</button>
+        ${NAMES[s.id] ? "" : `<button onclick="S.steps.splice(${i},1);render()">✕</button>`}</td></tr>`;
   });
   $("steps").innerHTML = h;
   // one-offs
@@ -214,8 +216,13 @@ function toggleLang(k, on) {
   const s = new Set(S.voiceLanguages); on ? s.add(k) : s.delete(k); if (s.size === 0) s.add(k); S.voiceLanguages = [...s]; render();
 }
 function addStep() {
-  S.steps.push({ id: "custom-" + Date.now(), icon: "🎒", minutesBefore: 20, enabled: true, checkBackAfter: 0, weekdays: [], label: "" });
+  // New slices go just before the last one ("out the door").
+  S.steps.splice(Math.max(0, S.steps.length - 1), 0, { id: "custom-" + Date.now(), icon: "🎒", enabled: true, checkBackAfter: 0, weekdays: [], label: "", minutes: 5, reminders: 0, color: "", questions: [] });
   render();
+}
+function moveStep(i, by) {
+  const j = i + by; if (j < 0 || j >= S.steps.length) return;
+  [S.steps[i], S.steps[j]] = [S.steps[j], S.steps[i]]; render();
 }
 function addOneOff() {
   const date = $("ooDate").value; if (!date) return;

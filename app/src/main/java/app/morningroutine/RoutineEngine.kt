@@ -6,6 +6,7 @@ import android.media.AudioManager
 import app.morningroutine.data.DayPlan
 import app.morningroutine.data.PlannedStep
 import app.morningroutine.data.Planner
+import app.morningroutine.data.Question
 import app.morningroutine.data.Settings
 import app.morningroutine.data.Store
 import app.morningroutine.sound.Tones
@@ -30,6 +31,7 @@ data class RoutineUi(
     val now: LocalDateTime = LocalDateTime.now(),
     val currentIndex: Int = -1,
     val done: Set<String> = emptySet(),
+    /** What is being asked: a step id (check-back) or a question key from [questionKey]. */
     val askStepId: String? = null,
     val secondsLeft: Long = 0,
     val secondsLate: Long = 0,
@@ -43,7 +45,19 @@ data class RoutineUi(
 ) {
     val current: PlannedStep? get() = plan?.steps?.getOrNull(currentIndex)
     val upcoming: List<PlannedStep> get() = plan?.steps?.drop(currentIndex + 1)?.take(2).orEmpty()
+
+    /** The icon for what is being asked right now. */
+    val askIcon: String? get() {
+        val key = askStepId ?: return null
+        plan?.steps?.forEach { ps ->
+            if (ps.step.id == key) return ps.step.icon
+            ps.step.questions.forEach { q -> if (questionKey(ps.step.id, q) == key) return q.icon }
+        }
+        return null
+    }
 }
+
+fun questionKey(stepId: String, q: Question) = "q:$stepId:${q.id}"
 
 /**
  * Drives one morning: wake scene, step reminders, check-back questions, running late and the
@@ -66,6 +80,10 @@ class RoutineEngine(
     val ui: StateFlow<RoutineUi> = _ui.asStateFlow()
 
     private val announced = mutableSetOf<String>()
+    /** Reminders already spoken, as "stepId#k". */
+    private val reminded = mutableSetOf<String>()
+    /** Question key → (sentence library key, text for the tablet voice). */
+    private val questionVoice = mutableMapOf<String, Pair<String, String>>()
     private val askCount = mutableMapOf<String, Int>()
     private val nextAsk = mutableMapOf<String, LocalDateTime>()
     private var lateNext: LocalDateTime? = null
@@ -147,7 +165,7 @@ class RoutineEngine(
         }
 
         // Current step = last step whose start time has passed.
-        val idx = p.steps.indexOfLast { !now.isBefore(it.start) }
+        val idx = p.steps.indexOfLast { !now.isBefore(it.start) && it.end.isAfter(it.start) }
         next = next.copy(currentIndex = idx)
         val cur = p.steps.getOrNull(idx)
         if (cur != null && cur.step.id !in announced) {
@@ -156,24 +174,66 @@ class RoutineEngine(
             if (Duration.between(cur.start, now).seconds < 120 || announced.size == 1) {
                 scope.launch { voice.say(cur.step.id, Kinds.REMINDER, fallbackText = cur.step.label) }
             }
-            if (cur.step.checkBackAfter > 0) nextAsk[cur.step.id] = cur.start.plusMinutes(cur.step.checkBackAfter.toLong())
+            if (cur.step.checkBackAfter > 0) nextAsk[cur.step.id] = cur.start.plusSeconds(scaled(cur.step.checkBackAfter))
+            for (q in cur.step.questions) {
+                if (!q.enabled) continue
+                val key = questionKey(cur.step.id, q)
+                questionVoice[key] = "q_${q.id}" to q.text
+                val at = cur.start.plusSeconds(scaled(q.atMinute))
+                // Keep the question inside its slice, so it comes before the next slice starts.
+                val latest = cur.end.minusSeconds(20)
+                nextAsk[key] = when {
+                    at.isBefore(cur.end) -> at
+                    latest.isAfter(cur.start) -> latest
+                    else -> cur.start
+                }
+            }
+        }
+
+        // Extra reminders spread over the current slice.
+        if (cur != null && cur.step.id !in next.done) {
+            val len = Duration.between(cur.start, cur.end).seconds
+            Planner.reminderFractions(cur.step.reminders, settings.reminderSpacing).forEachIndexed { k, f ->
+                val key = "${cur.step.id}#$k"
+                val at = cur.start.plusSeconds((len * f).toLong())
+                if (key !in reminded && !now.isBefore(at)) {
+                    reminded += key
+                    // Only fresh ones: opening the screen late doesn't replay a backlog.
+                    if (Duration.between(at, now).seconds < 60 && next.phase != Phase.ASK) {
+                        scope.launch { voice.say(cur.step.id, Kinds.REMINDER, fallbackText = cur.step.label) }
+                    }
+                }
+            }
         }
 
         // Check-back questions (for any step not yet done, the current one first).
         if (next.phase != Phase.ASK) {
-            val due = p.steps.firstOrNull { ps ->
-                val t = nextAsk[ps.step.id]
-                t != null && ps.step.id !in next.done && !now.isBefore(t)
-            }
+            val due = nextAsk.entries
+                .filter { (key, t) -> key !in next.done && !now.isBefore(t) }
+                .minByOrNull { it.value }?.key
             if (due != null) {
-                nextAsk.remove(due.step.id)
-                askCount[due.step.id] = (askCount[due.step.id] ?: 0) + 1
-                next = next.copy(phase = Phase.ASK, askStepId = due.step.id)
-                scope.launch { voice.say(due.step.id, Kinds.CHECKBACK) }
+                nextAsk.remove(due)
+                askCount[due] = (askCount[due] ?: 0) + 1
+                next = next.copy(phase = Phase.ASK, askStepId = due)
+                scope.launch { say(due, Kinds.CHECKBACK) }
             }
         }
         _ui.value = next
     }
+
+    /** Speaks a line for a step or a question key. */
+    private suspend fun say(key: String, kind: String, chime: Boolean = true) {
+        val q = questionVoice[key]
+        when {
+            q == null -> voice.say(key, kind, chime)
+            kind == Kinds.CHECKBACK || voice.hasLines(q.first, kind) -> voice.say(q.first, kind, chime, fallbackText = q.second)
+            // A custom question has no recorded "not yet" or "well done": a short sound is enough.
+            else -> if (chime) Tones.chime()
+        }
+    }
+
+    private fun scaled(minutes: Int): Long = (minutes * 60 * timeScale).toLong()
+    private var timeScale = 1.0
 
     /** Kid tapped ✓ on the question, or the step icon. */
     fun markDone(stepId: String) {
@@ -186,7 +246,7 @@ class RoutineEngine(
             finish()
             return
         }
-        scope.launch { voice.say(stepId, Kinds.WELLDONE, chime = false) }
+        scope.launch { say(stepId, Kinds.WELLDONE, chime = false) }
     }
 
     /** Kid tapped the clock ("not yet"). */
@@ -198,7 +258,7 @@ class RoutineEngine(
         }
         val back = if (s.secondsLeft <= 0) Phase.LATE else Phase.RUN
         _ui.value = s.copy(phase = back, askStepId = null)
-        scope.launch { voice.say(stepId, Kinds.NOTYET, chime = false) }
+        scope.launch { say(stepId, Kinds.NOTYET, chime = false) }
     }
 
     /** Out the door. A star if it happened before leave time. */
@@ -315,12 +375,10 @@ class RoutineEngine(
     /** A 10-minute compressed routine for the "test alarm" button. */
     private fun demoPlan(now: LocalDateTime): DayPlan {
         val leave = now.plusMinutes(10)
-        val steps = settings.steps.filter { it.enabled }
-        val maxBefore = (steps.maxOfOrNull { it.minutesBefore } ?: 10).coerceAtLeast(1)
-        val scale = 9.0 / maxBefore
-        val planned = steps.map {
-            PlannedStep(it.copy(checkBackAfter = if (it.checkBackAfter > 0) 1 else 0), leave.minusSeconds((it.minutesBefore * scale * 60).toLong()))
-        }.sortedBy { it.start }
-        return DayPlan(now.toLocalDate(), now, leave, planned)
+        val weekday = now.dayOfWeek.value
+        val steps = settings.steps.filter { it.enabled && (it.weekdays.isEmpty() || weekday in it.weekdays) }
+        val total = steps.sumOf { it.minutes.coerceAtLeast(1) }.coerceAtLeast(1)
+        timeScale = 9.0 / total
+        return DayPlan(now.toLocalDate(), now, leave, Planner.slices(steps, leave, scale = timeScale))
     }
 }

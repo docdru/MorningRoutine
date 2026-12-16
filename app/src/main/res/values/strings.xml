@@ -88,13 +88,12 @@
     <string name="step_dressed">Get dressed</string>
     <string name="step_icon">Icon</string>
     <string name="step_label">Name (spoken by the tablet)</string>
-    <string name="step_minutes_before">Starts before leaving</string>
     <string name="step_on">On</string>
     <string name="step_shoes">Shoes and jacket</string>
     <string name="step_swim">Swim gear</string>
     <string name="step_teeth">Brush teeth</string>
     <string name="step_znueni">Pack Znüni</string>
-    <string name="steps_hint">Steps are set relative to leave time, so they move with it automatically. Pick days for weekday extras like swim gear.</string>
+    <string name="steps_hint">The routine is a row of coloured time slices that ends at leave time. Change the order with the arrows and set how long each slice lasts. Each slice is announced when it starts, then reminds and asks its questions. Pick days for weekday extras like swim gear.</string>
     <string name="system_default">Tablet default</string>
     <string name="tab_calendar">Calendar</string>
     <string name="tab_language">Menu language</string>
@@ -135,4 +134,18 @@
     <string name="routine_running">A routine is running</string>
     <string name="stop_routine">Stop routine</string>
     <string name="stop_routine_hint">Ends it now without a star and restores the volume. It won\'t start again today.</string>
+    <string name="step_minutes">Length of the slice</string>
+    <string name="step_reminders">Reminders during the slice</string>
+    <string name="step_color">Colour</string>
+    <string name="step_questions">Questions</string>
+    <string name="add_question">Add question</string>
+    <string name="question_custom">Own question</string>
+    <string name="question_text">Question (spoken by the tablet)</string>
+    <string name="reminder_spacing">Reminders in a slice</string>
+    <string name="spacing_log">Closer near the end</string>
+    <string name="spacing_even">Evenly spread</string>
+    <string name="routine_total">Every day: %1$d min before leaving, plus weekday extras.</string>
+    <string name="q_underwear">Fresh underwear?</string>
+    <string name="q_snackbox">Znüni box packed?</string>
+    <string name="q_bag">School bag ready?</string>
 </resources>

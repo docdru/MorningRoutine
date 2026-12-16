@@ -16,7 +16,7 @@ class Store private constructor(private val ctx: Context) {
     private val rewardsFile = File(ctx.filesDir, "rewards.json")
     private val recentFile = File(ctx.filesDir, "recent-lines.json")
 
-    private val _settings = MutableStateFlow(load(settingsFile) { json.decodeFromString(Settings.serializer(), it) } ?: Settings())
+    private val _settings = MutableStateFlow(load(settingsFile) { json.decodeFromString(Settings.serializer(), it).migrated() } ?: Settings())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
     private val _rewards = MutableStateFlow(load(rewardsFile) { json.decodeFromString(RewardState.serializer(), it) } ?: RewardState())
@@ -26,7 +26,7 @@ class Store private constructor(private val ctx: Context) {
 
     @Synchronized
     fun update(change: (Settings) -> Settings) {
-        val next = change(_settings.value)
+        val next = change(_settings.value).migrated()
         _settings.value = next
         atomicWrite(settingsFile, json.encodeToString(Settings.serializer(), next))
         listeners.forEach { it(next) }

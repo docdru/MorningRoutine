@@ -88,13 +88,12 @@
     <string name="step_dressed">Anziehen</string>
     <string name="step_icon">Symbol</string>
     <string name="step_label">Name (vom Tablet gesprochen)</string>
-    <string name="step_minutes_before">Beginnt vor dem Losgehen</string>
     <string name="step_on">Ein</string>
     <string name="step_shoes">Schuhe und Jacke</string>
     <string name="step_swim">Schwimmsachen</string>
     <string name="step_teeth">Zähne putzen</string>
     <string name="step_znueni">Znüni einpacken</string>
-    <string name="steps_hint">Schritte sind relativ zur Abgangszeit und verschieben sich automatisch mit. Wähle Tage für Extras wie Schwimmsachen.</string>
+    <string name="steps_hint">Die Routine ist eine Reihe farbiger Zeitabschnitte, die zur Abgangszeit endet. Mit den Pfeilen änderst du die Reihenfolge, dazu die Länge jedes Abschnitts. Jeder Abschnitt wird zu Beginn angesagt, dann erinnert er und stellt seine Fragen. Wähle Tage für Extras wie Schwimmsachen.</string>
     <string name="system_default">Tablet-Standard</string>
     <string name="tab_calendar">Kalender</string>
     <string name="tab_language">Menüsprache</string>
@@ -135,4 +134,18 @@
     <string name="routine_running">Eine Routine läuft</string>
     <string name="stop_routine">Routine beenden</string>
     <string name="stop_routine_hint">Beendet sie sofort ohne Stern und stellt die Lautstärke zurück. Heute startet sie nicht mehr.</string>
+    <string name="step_minutes">Länge des Abschnitts</string>
+    <string name="step_reminders">Erinnerungen im Abschnitt</string>
+    <string name="step_color">Farbe</string>
+    <string name="step_questions">Fragen</string>
+    <string name="add_question">Frage hinzufügen</string>
+    <string name="question_custom">Eigene Frage</string>
+    <string name="question_text">Frage (vom Tablet gesprochen)</string>
+    <string name="reminder_spacing">Erinnerungen im Abschnitt</string>
+    <string name="spacing_log">Gegen Ende dichter</string>
+    <string name="spacing_even">Gleichmässig verteilt</string>
+    <string name="routine_total">Jeden Tag: %1$d min vor dem Losgehen, plus Extras an einzelnen Tagen.</string>
+    <string name="q_underwear">Frische Unterhose?</string>
+    <string name="q_snackbox">Znünibox eingepackt?</string>
+    <string name="q_bag">Schulsack bereit?</string>
 </resources>

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import app.morningroutine.Phase
 import app.morningroutine.R
 import app.morningroutine.RoutineUi
+import app.morningroutine.data.colorArgb
 import java.time.Duration
 
 interface KidActions {
@@ -98,11 +99,20 @@ fun Gear(modifier: Modifier, dark: Boolean = false, onLongPress: () -> Unit) {
     ) { Text("⚙", fontSize = 22.sp, color = (if (dark) Color.White else Ink).copy(alpha = 0.25f)) }
 }
 
-private fun rimFor(ui: RoutineUi): List<RimIcon> {
+private fun slicesFor(ui: RoutineUi): List<DiscSlice> {
     val p = ui.plan ?: return emptyList()
-    return p.steps.map {
-        RimIcon(it.step.icon, Duration.between(it.start, p.leave).seconds / 60.0, it.step.id in ui.done)
-    }
+    val first = p.steps.firstOrNull { it.end.isAfter(it.start) }?.start ?: return emptyList()
+    val total = Duration.between(first, p.leave).seconds.toFloat().coerceAtLeast(1f)
+    fun frac(t: java.time.LocalDateTime) = (Duration.between(first, t).seconds / total).coerceIn(0f, 1f)
+    return p.steps.mapIndexed { i, ps -> DiscSlice(ps.step.icon, Color(ps.step.colorArgb(i)), frac(ps.start), frac(ps.end)) }
+}
+
+/** How far through the routine we are: 0 before the first slice, 1 at leave time. */
+private fun progressOf(ui: RoutineUi): Float {
+    val p = ui.plan ?: return 0f
+    val first = p.steps.firstOrNull { it.end.isAfter(it.start) }?.start ?: return 0f
+    val total = Duration.between(first, p.leave).seconds.toFloat().coerceAtLeast(1f)
+    return (Duration.between(first, ui.now).seconds / total).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -127,7 +137,7 @@ private fun WakeScene(ui: RoutineUi, actions: KidActions) {
             drawCircle(lerp(Color(0xFF223330), Color(0xFF7FBF6A), t), size.width * 0.55f, Offset(size.width * 0.85f, size.height * 1.5f))
         }
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 64.dp).fillMaxHeight(0.62f)) {
-            TimerDisc(ui.secondsLeft, Modifier.alpha(0.9f), rim = rimFor(ui))
+            SliceDisc(slicesFor(ui), 0f, Modifier.alpha(0.9f))
         }
     }
 }
@@ -135,59 +145,22 @@ private fun WakeScene(ui: RoutineUi, actions: KidActions) {
 @Composable
 private fun RunScreen(ui: RoutineUi, actions: KidActions) {
     val cur = ui.current
-    Row(
-        Modifier.fillMaxSize().background(Cream).padding(24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.weight(1.25f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            TimerDisc(ui.secondsLeft, Modifier.fillMaxHeight(0.98f), rim = rimFor(ui)) {
-                if (cur != null) {
-                    val pulse = rememberInfiniteTransition(label = "pulse")
-                    val sc by pulse.animateFloat(1f, 1.08f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "s")
-                    Box(
-                        Modifier.size(150.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f))
-                            .clickable { actions.done(cur.step.id) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            cur.step.icon, fontSize = 92.sp, modifier = Modifier.scale(sc)
-                                .alpha(if (cur.step.id in ui.done) 0.4f else 1f),
-                        )
-                    }
-                }
-            }
-        }
-        Column(
-            Modifier.weight(1f).fillMaxHeight(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val minutes = ((ui.secondsLeft + 59) / 60)
-            Text("$minutes", fontSize = 170.sp, fontWeight = FontWeight.Black, color = DiscRed, lineHeight = 170.sp)
-            Text("⏱", fontSize = 34.sp, color = Ink.copy(alpha = 0.4f))
-            Spacer(Modifier.height(28.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                ui.plan?.steps?.take(ui.currentIndex.coerceAtLeast(0))?.forEach { ps ->
-                    Box(contentAlignment = Alignment.BottomEnd) {
-                        Text(ps.step.icon, fontSize = 34.sp, modifier = Modifier.alpha(if (ps.step.id in ui.done) 0.55f else 0.25f))
-                        if (ps.step.id in ui.done) Text("✓", fontSize = 18.sp, color = OkGreen, fontWeight = FontWeight.Black)
-                    }
-                }
-                if (ui.upcoming.isNotEmpty()) {
-                    Text("›", fontSize = 40.sp, color = Ink.copy(alpha = 0.3f))
-                    ui.upcoming.forEach { Text(it.step.icon, fontSize = 44.sp, modifier = Modifier.alpha(0.6f)) }
-                }
-            }
-        }
+    Box(Modifier.fillMaxSize().background(Cream).padding(20.dp), contentAlignment = Alignment.Center) {
+        SliceDisc(
+            slicesFor(ui), progressOf(ui), Modifier.fillMaxHeight(),
+            currentIndex = ui.currentIndex,
+            onCurrentClick = cur?.let { c -> { actions.done(c.step.id) } },
+        )
     }
 }
 
 @Composable
 private fun AskScreen(ui: RoutineUi, actions: KidActions) {
-    val step = ui.plan?.steps?.firstOrNull { it.step.id == ui.askStepId }?.step ?: return
+    val key = ui.askStepId ?: return
+    val icon = ui.askIcon ?: return
     Box(Modifier.fillMaxSize().background(Cream)) {
         Box(Modifier.align(Alignment.TopStart).padding(20.dp).size(150.dp)) {
-            TimerDisc(ui.secondsLeft, Modifier.fillMaxSize(), showTicks = false)
+            SliceDisc(slicesFor(ui), progressOf(ui), Modifier.fillMaxSize(), showIcons = false)
         }
         Column(
             Modifier.fillMaxSize().padding(24.dp),
@@ -195,14 +168,14 @@ private fun AskScreen(ui: RoutineUi, actions: KidActions) {
             verticalArrangement = Arrangement.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(step.icon, fontSize = 120.sp)
+                Text(icon, fontSize = 120.sp)
                 Text("?", fontSize = 110.sp, fontWeight = FontWeight.Black, color = Ink.copy(alpha = 0.7f))
             }
             Text(stringResource(R.string.ask_small), fontSize = 16.sp, color = Ink.copy(alpha = 0.45f))
             Spacer(Modifier.height(28.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(64.dp)) {
-                BigButton("✓", OkGreen) { actions.done(step.id) }
-                BigButton("🕐", NotYetAmber) { actions.notYet(step.id) }
+                BigButton("✓", OkGreen) { actions.done(key) }
+                BigButton("🕐", NotYetAmber) { actions.notYet(key) }
             }
         }
     }

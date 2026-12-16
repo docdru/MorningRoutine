@@ -5,8 +5,8 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
-/** A step placed on a concrete morning. */
-data class PlannedStep(val step: Step, val start: LocalDateTime)
+/** A step placed on a concrete morning: a time slice from [start] to [end]. */
+data class PlannedStep(val step: Step, val start: LocalDateTime, val end: LocalDateTime = start)
 
 data class DayPlan(
     val date: LocalDate,
@@ -55,12 +55,39 @@ object Planner {
         var leave = date.atTime(LocalTime.of(leaveMin / 60, leaveMin % 60))
         if (!leave.isAfter(wake)) leave = wake.plusMinutes(30)
         val weekday = date.dayOfWeek.value
-        val steps = s.steps
-            .filter { it.enabled && (it.weekdays.isEmpty() || weekday in it.weekdays) }
-            .map { PlannedStep(it, leave.minusMinutes(it.minutesBefore.toLong())) }
-            .map { if (it.start.isBefore(wake)) it.copy(start = wake) else it }
-            .sortedBy { it.start }
-        return DayPlan(date, wake, leave, steps)
+        val active = s.steps.filter { it.enabled && (it.weekdays.isEmpty() || weekday in it.weekdays) }
+        return DayPlan(date, wake, leave, slices(active, leave, wake))
+    }
+
+    /**
+     * Lays the slices out back to back in list order so that the last one ends at [leave].
+     * Slices that would start before [notBefore] are cut off there (and may become empty).
+     */
+    fun slices(steps: List<Step>, leave: LocalDateTime, notBefore: LocalDateTime? = null, scale: Double = 1.0): List<PlannedStep> {
+        var t = leave
+        val out = ArrayList<PlannedStep>(steps.size)
+        for (st in steps.asReversed()) {
+            val end = t
+            t = t.minusSeconds((st.minutes.coerceAtLeast(1) * 60 * scale).toLong())
+            out += PlannedStep(st, t, end)
+        }
+        out.reverse()
+        if (notBefore == null) return out
+        return out.map {
+            when {
+                !it.end.isAfter(notBefore) -> it.copy(start = notBefore, end = notBefore)
+                it.start.isBefore(notBefore) -> it.copy(start = notBefore)
+                else -> it
+            }
+        }
+    }
+
+    /**
+     * When the extra reminders of a slice of [length] fall, as fractions of it. "log" puts them
+     * at 1/2, 3/4, 7/8 … (closer together toward the end), "even" spreads them out evenly.
+     */
+    fun reminderFractions(count: Int, spacing: String): List<Double> = (1..count.coerceIn(0, 10)).map { k ->
+        if (spacing == "even") k.toDouble() / (count + 1) else 1.0 - Math.pow(0.5, k.toDouble())
     }
 
     /** The next wake time strictly after [now], or null if nothing is scheduled within a year. */

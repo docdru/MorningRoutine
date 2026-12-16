@@ -193,5 +193,65 @@
       "gsw": ["Gschafft! Du häsch en Stärn verdient!", "Wow, alles rächtziitig! Da isch din Stärn.", "Super, alles gschafft! No en Stärn für di!"],
       "el": ["Τα κατάφερες! Κέρδισες ένα αστέρι!", "Ουάου, όλα στην ώρα τους! Να το αστέρι σου.", "Τέλεια! Ακόμα ένα αστέρι για σένα!"]
     }
+  },
+  "q_underwear": {
+    "checkback": {
+      "en": ["Fresh underwear today?", "Did you put on fresh underwear this morning?", "Quick check before school: are you wearing clean underpants today?"],
+      "de": ["Frische Unterhose an?", "Hast du heute Morgen eine frische Unterhose angezogen?", "Kurzer Check vor der Schule: Trägst du heute eine saubere Unterhose?"],
+      "gsw": ["Frischi Unterhose aa?", "Häsch hüt am Morge e frischi Unterhose aagleit?", "Churze Check vor de Schuel: Häsch hüt e suberi Unterhose aa?"],
+      "el": ["Φρέσκο εσώρουχο σήμερα;", "Φόρεσες καθαρό εσώρουχο σήμερα το πρωί;", "Γρήγορος έλεγχος πριν το σχολείο: φοράς καθαρό εσώρουχο σήμερα;"]
+    },
+    "notyet": {
+      "en": ["Okay. Please grab fresh underwear from the drawer.", "Clean underwear every day keeps you fresh. Go and change, please."],
+      "de": ["Okay. Hol dir bitte eine frische Unterhose aus der Schublade.", "Jeden Tag eine saubere Unterhose. Geh bitte schnell wechseln."],
+      "gsw": ["Okay. Hol der bitte e frischi Unterhose us de Schublade.", "Jede Tag e suberi Unterhose. Gang bitte schnell wächsle."],
+      "el": ["Εντάξει. Πάρε σε παρακαλώ καθαρό εσώρουχο από το συρτάρι.", "Κάθε μέρα καθαρό εσώρουχο. Πήγαινε να αλλάξεις, σε παρακαλώ."]
+    },
+    "welldone": {
+      "en": ["Great, nice and fresh!", "Well done!"],
+      "de": ["Super, schön frisch!", "Gut gemacht!"],
+      "gsw": ["Super, schön frisch!", "Guet gmacht!"],
+      "el": ["Τέλεια, φρέσκος και καθαρός!", "Μπράβο!"]
+    }
+  },
+  "q_snackbox": {
+    "checkback": {
+      "en": ["Is your Znüni box in your bag?", "Did you pack your Znüni box?"],
+      "de": ["Ist deine Znünibox im Rucksack?", "Hast du deine Znünibox eingepackt?"],
+      "gsw": ["Isch dini Znünibox im Rucksack?", "Häsch dini Znünibox iipackt?"],
+      "el": ["Είναι το κουτί με το δεκατιανό στην τσάντα σου;", "Έβαλες το κουτί με το δεκατιανό στην τσάντα;"]
+    },
+    "notyet": {
+      "en": ["Okay. Put your Znüni box in your bag now, please.", "Don't forget your Znüni box!"],
+      "de": ["Okay. Pack deine Znünibox bitte jetzt ein.", "Vergiss deine Znünibox nicht!"],
+      "gsw": ["Okay. Pack dini Znünibox bitte jetzt ii.", "Vergiss dini Znünibox nöd!"],
+      "el": ["Εντάξει. Βάλε τώρα το κουτί με το δεκατιανό στην τσάντα.", "Μην ξεχάσεις το δεκατιανό σου!"]
+    },
+    "welldone": {
+      "en": ["Super, your snack is packed!", "Well done!"],
+      "de": ["Super, das Znüni ist dabei!", "Gut gemacht!"],
+      "gsw": ["Super, s Znüni isch debii!", "Guet gmacht!"],
+      "el": ["Τέλεια, το δεκατιανό είναι μαζί σου!", "Μπράβο!"]
+    }
+  },
+  "q_bag": {
+    "checkback": {
+      "en": ["Is your school bag ready?", "Have you got everything in your school bag?"],
+      "de": ["Ist dein Schulsack bereit?", "Hast du alles im Schulsack?"],
+      "gsw": ["Isch din Schuelsack parat?", "Häsch alles im Schuelsack?"],
+      "el": ["Είναι έτοιμη η σχολική σου τσάντα;", "Έχεις όλα όσα χρειάζεσαι στην τσάντα σου;"]
+    },
+    "notyet": {
+      "en": ["Okay. Get your school bag ready, please.", "Pack your school bag now, please."],
+      "de": ["Okay. Mach bitte deinen Schulsack bereit.", "Pack bitte jetzt deinen Schulsack."],
+      "gsw": ["Okay. Mach bitte din Schuelsack parat.", "Pack bitte jetzt din Schuelsack."],
+      "el": ["Εντάξει. Ετοίμασε την τσάντα σου, σε παρακαλώ.", "Ετοίμασε τώρα την τσάντα σου, σε παρακαλώ."]
+    },
+    "welldone": {
+      "en": ["Great, your bag is ready!", "Well done!"],
+      "de": ["Super, dein Schulsack ist bereit!", "Gut gemacht!"],
+      "gsw": ["Super, din Schuelsack isch parat!", "Guet gmacht!"],
+      "el": ["Τέλεια, η τσάντα σου είναι έτοιμη!", "Μπράβο!"]
+    }
   }
 }
