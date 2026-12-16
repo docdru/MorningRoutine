@@ -88,13 +88,12 @@
     <string name="step_dressed">Ντύσιμο</string>
     <string name="step_icon">Εικονίδιο</string>
     <string name="step_label">Όνομα (το λέει το tablet)</string>
-    <string name="step_minutes_before">Ξεκινά πριν την αναχώρηση</string>
     <string name="step_on">Ενεργό</string>
     <string name="step_shoes">Παπούτσια και μπουφάν</string>
     <string name="step_swim">Πράγματα κολύμβησης</string>
     <string name="step_teeth">Βούρτσισμα δοντιών</string>
     <string name="step_znueni">Κολατσιό</string>
-    <string name="steps_hint">Τα βήματα ορίζονται σε σχέση με την ώρα αναχώρησης και μετακινούνται αυτόματα. Διαλέξτε μέρες για επιπλέον βήματα, π.χ. κολύμπι.</string>
+    <string name="steps_hint">Η ρουτίνα είναι μια σειρά από χρωματιστά χρονικά τμήματα που τελειώνει την ώρα της αναχώρησης. Αλλάξτε τη σειρά με τα βέλη και ορίστε πόσο διαρκεί κάθε τμήμα. Κάθε τμήμα ανακοινώνεται όταν ξεκινά, μετά υπενθυμίζει και κάνει τις ερωτήσεις του. Διαλέξτε μέρες για επιπλέον βήματα, π.χ. κολύμπι.</string>
     <string name="system_default">Προεπιλογή tablet</string>
     <string name="tab_calendar">Ημερολόγιο</string>
     <string name="tab_language">Γλώσσα μενού</string>
@@ -135,4 +134,18 @@
     <string name="routine_running">Μια ρουτίνα είναι σε εξέλιξη</string>
     <string name="stop_routine">Τέλος ρουτίνας</string>
     <string name="stop_routine_hint">Τη σταματά τώρα χωρίς αστέρι και επαναφέρει την ένταση. Δεν θα ξεκινήσει ξανά σήμερα.</string>
+    <string name="step_minutes">Διάρκεια τμήματος</string>
+    <string name="step_reminders">Υπενθυμίσεις στο τμήμα</string>
+    <string name="step_color">Χρώμα</string>
+    <string name="step_questions">Ερωτήσεις</string>
+    <string name="add_question">Προσθήκη ερώτησης</string>
+    <string name="question_custom">Δική μου ερώτηση</string>
+    <string name="question_text">Ερώτηση (την λέει το tablet)</string>
+    <string name="reminder_spacing">Υπενθυμίσεις σε ένα τμήμα</string>
+    <string name="spacing_log">Πιο συχνά προς το τέλος</string>
+    <string name="spacing_even">Ομοιόμορφα</string>
+    <string name="routine_total">Κάθε μέρα: %1$d λεπτά πριν την αναχώρηση, συν τα έξτρα κάποιων ημερών.</string>
+    <string name="q_underwear">Καθαρό εσώρουχο;</string>
+    <string name="q_snackbox">Δεκατιανό στην τσάντα;</string>
+    <string name="q_bag">Έτοιμη η τσάντα;</string>
 </resources>

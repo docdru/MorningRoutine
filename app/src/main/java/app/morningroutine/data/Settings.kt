@@ -14,15 +14,37 @@ data class DaySchedule(
 data class Step(
     val id: String,
     val icon: String,
-    /** Minutes before leave time when this step starts. */
-    val minutesBefore: Int,
+    /** Legacy: minutes before leave time when this step started. Only read to migrate old settings. */
+    val minutesBefore: Int = 0,
     val enabled: Boolean = true,
-    /** Ask "did you do it?" this many minutes after the reminder; 0 = no check-back. */
+    /** Ask "did you do it?" this many minutes after the slice starts; 0 = no check-back. */
     val checkBackAfter: Int = 0,
     /** ISO day numbers (1 = Monday … 7 = Sunday). Empty = every routine day. */
     val weekdays: Set<Int> = emptySet(),
     /** Custom label for the parent (the kid only sees the icon). */
     val label: String = "",
+    /** Length of this time slice in minutes. Slices run in list order and end at leave time. */
+    val minutes: Int = 0,
+    /** Extra spoken reminders spread over the slice, after the announcement at its start. */
+    val reminders: Int = 0,
+    /** Slice colour as ARGB hex ("FFF5C542"); empty = taken from [SLICE_COLORS] by position. */
+    val color: String = "",
+    /** Questions asked during this slice, e.g. "Znüni box packed?". */
+    val questions: List<Question> = emptyList(),
+)
+
+/**
+ * A yes/not-yet question asked during a slice. Questions whose [id] has lines in the sentence
+ * library ("q_<id>") use the recorded voice; others are read out from [text] by the tablet.
+ */
+@Serializable
+data class Question(
+    val id: String,
+    val icon: String,
+    /** Minutes after the slice starts. */
+    val atMinute: Int = 1,
+    val text: String = "",
+    val enabled: Boolean = true,
 )
 
 @Serializable
@@ -61,6 +83,8 @@ data class Settings(
     /** UI language: "" = system, en, de, el */
     val uiLanguage: String = "",
     val checkBackRepeatMinutes: Int = 2,
+    /** How reminders spread over a slice: "log" = closer together toward its end, "even". */
+    val reminderSpacing: String = "log",
     val checkBackMaxRepeats: Int = 3,
     val starGoal: Int = 5,
     val treatIcon: String = "🎁",
@@ -86,19 +110,55 @@ fun defaultWeek(): Map<Int, DaySchedule> = (1..7).associateWith { d ->
 }
 
 fun defaultSteps(): List<Step> = listOf(
-    Step("dressed", "👕", 45, checkBackAfter = 8),
-    Step("breakfast", "🥣", 35, checkBackAfter = 0),
-    Step("swim", "🏊", 22, checkBackAfter = 4, weekdays = setOf(3)),
-    Step("teeth", "🪥", 18, checkBackAfter = 4),
-    Step("znueni", "🍎", 12, checkBackAfter = 3),
-    Step("shoes", "👟", 7, checkBackAfter = 3),
-    Step("door", "🚪", 2, checkBackAfter = 0),
+    Step("dressed", "👕", checkBackAfter = 8, minutes = 10, reminders = 1,
+        questions = listOf(Question("underwear", "🩲", atMinute = 3))),
+    Step("breakfast", "🥣", minutes = 17, reminders = 2),
+    Step("swim", "🏊", checkBackAfter = 3, weekdays = setOf(3), minutes = 4),
+    Step("teeth", "🪥", checkBackAfter = 4, minutes = 6, reminders = 1),
+    Step("znueni", "🍎", checkBackAfter = 3, minutes = 5,
+        questions = listOf(Question("snackbox", "🍱", atMinute = 2))),
+    Step("shoes", "👟", checkBackAfter = 3, minutes = 5, reminders = 1,
+        questions = listOf(Question("bag", "🎒", atMinute = 2))),
+    Step("door", "🚪", minutes = 2),
 )
+
+/** Slice colours, light enough for dark icons and different in lightness, not only hue. */
+val SLICE_COLORS = listOf(
+    "FFF5C542", "FFB79CF0", "FFF59A4A", "FF6DB3F2", "FF8BD16A", "FF4CC9B0", "FFF2766B", "FFF48FB1",
+)
+
+/** Questions with recorded lines in the sentence library (key "q_<id>"). */
+val LIBRARY_QUESTIONS = listOf(
+    Question("underwear", "🩲"),
+    Question("snackbox", "🍱"),
+    Question("bag", "🎒"),
+)
+
+/** The slice colour as ARGB, falling back to the palette by position. */
+fun Step.colorArgb(position: Int): Long =
+    (color.ifBlank { SLICE_COLORS[position.mod(SLICE_COLORS.size)] }).toLongOrNull(16)
+        ?: SLICE_COLORS[position.mod(SLICE_COLORS.size)].toLong(16)
+
+/**
+ * Settings saved before time slices only have [Step.minutesBefore]. Turn those into slices in
+ * the same order, each lasting until the next one started, so the morning runs as before.
+ */
+fun Settings.migrated(): Settings {
+    if (steps.isEmpty() || steps.any { it.minutes > 0 }) return this
+    val ordered = steps.sortedByDescending { it.minutesBefore }
+    return copy(steps = ordered.mapIndexed { i, st ->
+        // An every-day step lasts until the next every-day step, so ordinary days run exactly as
+        // before; a weekday extra (swim gear) lasts until whatever came next.
+        val rest = ordered.drop(i + 1)
+        val next = (if (st.weekdays.isEmpty()) rest.firstOrNull { it.weekdays.isEmpty() } else rest.firstOrNull())?.minutesBefore ?: 0
+        st.copy(minutes = (st.minutesBefore - next).coerceAtLeast(1))
+    })
+}
 
 /** Icons the parent can choose from for a step. */
 val STEP_ICONS = listOf(
     "👕", "🥣", "🪥", "🍎", "👟", "🚪", "🏊", "🎒", "🧥", "🧢", "🧤", "🚽", "🧼", "💧", "📚",
-    "🎻", "⚽", "🥾", "☔", "🍞", "🥛", "💊", "🛏️", "🧦", "🚲",
+    "🎻", "⚽", "🥾", "☔", "🍞", "🥛", "💊", "🛏️", "🧦", "🚲", "🩲", "🍱", "🧸", "🙋",
 )
 
 /** Steps that have lines in the bundled sentence library. */

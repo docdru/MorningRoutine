@@ -1,8 +1,8 @@
 # Morning Routine
 
-An Android tablet app that walks a child through the school morning without reading: a Time Timer style
-red disc counts down to leave time, one big icon shows the current step, and a friendly voice reminds,
-asks back ("Did you brush your teeth?") and celebrates with a star when he is out the door on time.
+An Android tablet app that walks a child through the school morning without reading: one circle of
+coloured time slices, one per step, runs down to leave time, and a friendly voice announces each slice,
+reminds, asks ("Is your Znüni box in your bag?") and celebrates with a star when he is out the door on time.
 
 Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newer.
 
@@ -10,16 +10,20 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
 
 - **Wakes the tablet** at the wake time: screen on, full screen over the lock screen, kept on until leave time.
 - **Sunrise scene** with a soft synthesized melody for the first minutes (configurable).
-- **Timer screen:** the red disc shows the minutes left (out of 60) and shrinks toward 12 o'clock. Step icons
-  sit on the rim, so "when the red reaches the toothbrush, brush your teeth" works without reading the clock.
-  The current step's icon is in the middle, the minutes left are huge next to it.
-- **Check-back questions** after a step: ✓ (done) or 🕐 (not yet, ask again in 2 minutes, up to 3 times).
+- **Clock screen:** a single circle split into coloured slices with their icons, nothing else. A hand moves
+  clockwise and the time that has passed fades out. Tapping the current slice's (bigger) icon marks it done;
+  the door slice ends the routine.
+- **Each slice** is announced when it starts, then reminds N times, closer together toward its end
+  (1/2, 3/4, 7/8 of the slice) or evenly spread.
+- **Questions** during a slice ("Fresh underwear?", "Znüni box packed?", "School bag ready?" or your own) and
+  check-back questions after a step: ✓ (done) or 🕐 (not yet, ask again in 2 minutes, up to 3 times).
 - **Running late:** orange screen with "+N" minutes, a door icon and the steps still open.
 - **Stars:** one per morning out the door before the disc ends, a streak, and a treat after N stars.
 - **Settings behind a PIN** (long-press the faint gear in the corner):
   - wake and leave time per weekday; weekends off by default
-  - routine steps relative to leave time (get dressed, breakfast, teeth, Znüni, shoes, out the door),
-    weekday extras such as swim gear on Wednesday, your own steps
+  - the routine as slices in order, ending at leave time: length, colour, reminders and questions per slice
+    (get dressed, breakfast, teeth, Znüni, shoes, out the door), weekday extras such as swim gear on
+    Wednesday, your own steps
   - skip tomorrow, skip days, turn a day on once, change the leave time once
   - school holidays by municipality (import the Canton of Zürich "Schulferien" Excel file, or paste ranges),
     Zürich public holidays computed automatically
