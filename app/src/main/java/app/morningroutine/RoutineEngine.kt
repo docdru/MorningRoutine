@@ -109,10 +109,10 @@ class RoutineEngine(
         _ui.value = RoutineUi(
             plan = plan, stars = r.stars, starGoal = settings.starGoal, treatIcon = settings.treatIcon, demo = demo,
         )
-        // Questions of the whole routine. Ones whose time passed more than a minute ago (the screen
-        // was opened late) are not asked any more.
+        // Questions of the whole routine. If the screen opens late, ones whose time already passed
+        // are still asked (one after the other), as long as it is before leave time.
         for (pq in plan.questions) {
-            if (Duration.between(pq.at, now).seconds > 60) continue
+            if (!now.isBefore(plan.leave)) continue
             val key = questionKey(ROUTINE, pq.question)
             questionVoice[key] = "q_${pq.question.id}" to pq.question.text
             nextAsk[key] = pq.at
