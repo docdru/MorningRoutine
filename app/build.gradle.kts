@@ -20,6 +20,7 @@ android {
     defaultConfig {
         applicationId = "app.morningroutine"
         minSdk = 33
+        // Keep at 36: the landscape-only opt-out stops working at targetSdk 37 (see AGENTS.md rule 7).
         targetSdk = 36
         // The build workflow's run number, so every CI build (tagged release or not) installs over the last.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
