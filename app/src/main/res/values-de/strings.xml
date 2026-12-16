@@ -165,7 +165,7 @@
     <string name="q_snackbox">Znünibox eingepackt?</string>
     <string name="q_bag">Schulsack bereit?</string>
     <string name="routine_questions">Fragen zu einer festen Zeit</string>
-    <string name="routine_questions_hint">Werden zu einer festen Zeit vor dem Losgehen gestellt, egal welcher Abschnitt läuft. ✓ = erledigt, 🕐 = später nochmals fragen. Fragen innerhalb eines Abschnitts stellst du unten beim Abschnitt ein.</string>
+    <string name="routine_questions_hint">Werden zu einer festen Zeit vor dem Losgehen gestellt, egal welcher Abschnitt läuft. ✓ = erledigt, 🕐 = später nochmals fragen. Fragen innerhalb eines Abschnitts stellst du oben im Editor des Abschnitts ein.</string>
     <string name="question_minutes_before">Fragen vor dem Losgehen</string>
     <string name="routine_sample">%1$s: Aufwachen %2$s, Losgehen %3$s</string>
     <string name="routine_bar_hint">Langer Strich: der Abschnitt wird angesagt. Kurze Striche: Erinnerungen. Punkte: Fragen. Tippe auf einen Abschnitt, um ihn zu bearbeiten.</string>

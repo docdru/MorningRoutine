@@ -165,7 +165,7 @@
     <string name="q_snackbox">Znüni box packed?</string>
     <string name="q_bag">School bag ready?</string>
     <string name="routine_questions">Questions any time</string>
-    <string name="routine_questions_hint">Asked at a set time before leaving, whatever slice is running. ✓ = done, 🕐 = ask again later. Questions inside a slice are set on the slice below.</string>
+    <string name="routine_questions_hint">Asked at a set time before leaving, whatever slice is running. ✓ = done, 🕐 = ask again later. Questions inside a slice are set in the editor of that slice, above.</string>
     <string name="question_minutes_before">Ask before leaving</string>
     <string name="routine_sample">%1$s: wake %2$s, leave %3$s</string>
     <string name="routine_bar_hint">Tall line: the slice is announced. Short marks: reminders. Dots: questions. Tap a slice to edit it.</string>
