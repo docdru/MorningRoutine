@@ -13,8 +13,12 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
 - **Clock screen:** a single circle split into coloured slices with their icons, nothing else. The first, sun
   yellow slice is waking up: a gentle sound at the start, then quiet, and a short nudge just before the
   first step. A hand moves
-  clockwise and the time that has passed fades out. Tapping the current slice's (bigger) icon marks it done;
+  clockwise and the time that has passed fades out. The step to do now is shown big in the middle; tapping it marks it done;
   the door slice ends the routine.
+- **Clock look** (Settings > Routine): coloured slices as above, or one red Time Timer disc for the time left
+  until leaving (a full circle is 60 minutes, longer mornings round up to the next 10), with each step's icon on
+  the rim where the red edge reaches it when that step has to be finished. The big icon in the middle is the same
+  in both.
 - **Each slice** is announced when it starts, then reminds N times, closer together toward its end
   (1/2, 3/4, 7/8 of the slice) or evenly spread.
 - **Questions** during a slice or at a set time before leaving, whatever slice is running ("Fresh underwear?",

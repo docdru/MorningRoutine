@@ -91,6 +91,11 @@ data class Settings(
     val questions: List<Question> = emptyList(),
     /** How reminders spread over a slice: "log" = closer together toward its end, "even". */
     val reminderSpacing: String = "log",
+    /**
+     * Look of the kid's clock: "slices" = one coloured slice per step; "timer" = one red Time Timer
+     * disc for the time left, with each step's icon where it has to be finished.
+     */
+    val clockStyle: String = "slices",
     val checkBackMaxRepeats: Int = 3,
     val starGoal: Int = 5,
     val treatIcon: String = "🎁",
@@ -145,6 +150,13 @@ val LIBRARY_QUESTIONS = listOf(
     Question("snackbox", "🍱"),
     Question("bag", "🎒"),
 )
+
+/**
+ * Minutes the whole Time Timer dial stands for: 60 like the real one, or more (in steps of 10)
+ * when the morning from wake to leave is longer than an hour.
+ */
+fun timerDialMinutes(morningMinutes: Long): Int =
+    if (morningMinutes <= 60) 60 else (((morningMinutes + 9) / 10) * 10).toInt()
 
 /** The slice colour as ARGB, falling back to the palette by position. */
 fun Step.colorArgb(position: Int): Long =

@@ -162,6 +162,9 @@
     <string name="reminder_spacing">Reminders in a slice</string>
     <string name="spacing_log">Closer near the end</string>
     <string name="spacing_even">Evenly spread</string>
+    <string name="clock_style">Clock</string>
+    <string name="clock_slices">Coloured slices</string>
+    <string name="clock_timer">One colour, icons at finish times</string>
     <string name="routine_total">Every day: %1$d min before leaving, plus weekday extras.</string>
     <string name="q_underwear">Fresh underwear?</string>
     <string name="q_snackbox">Znüni box packed?</string>

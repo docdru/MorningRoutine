@@ -44,6 +44,8 @@ data class RoutineUi(
     val demo: Boolean = false,
     /** Test run only: how many times faster than real time the routine runs. */
     val speed: Int = 1,
+    /** "slices" or "timer", from [app.morningroutine.data.Settings.clockStyle]. */
+    val clockStyle: String = "slices",
 ) {
     val current: PlannedStep? get() = plan?.steps?.getOrNull(currentIndex)
     val upcoming: List<PlannedStep> get() = plan?.steps?.drop(currentIndex + 1)?.take(2).orEmpty()
@@ -111,7 +113,7 @@ class RoutineEngine(
         val r = store.rewards.value
         _ui.value = RoutineUi(
             plan = plan, stars = r.stars, starGoal = settings.starGoal, treatIcon = settings.treatIcon, demo = demo,
-            speed = speed,
+            speed = speed, clockStyle = settings.clockStyle,
         )
         // Questions of the whole routine. If the screen opens late, ones whose time already passed
         // are still asked (one after the other), as long as it is before leave time.

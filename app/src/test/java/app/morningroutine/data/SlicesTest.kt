@@ -95,4 +95,12 @@ class SlicesTest {
         assertEquals(now.plusMinutes(5), t.steps.first().start)
         assertEquals(t.leave, t.steps.last().end)
     }
+
+    @Test fun timerDialIsAnHourUnlessTheMorningIsLonger() {
+        assertEquals(60, timerDialMinutes(50))
+        assertEquals(60, timerDialMinutes(60))
+        assertEquals(70, timerDialMinutes(61))
+        assertEquals(90, timerDialMinutes(90))
+        assertEquals("slices", Settings().clockStyle)
+    }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import app.morningroutine.R
 import app.morningroutine.RoutineUi
 import app.morningroutine.data.WAKE_COLOR
 import app.morningroutine.data.colorArgb
+import app.morningroutine.data.timerDialMinutes
 import java.time.Duration
 
 interface KidActions {
@@ -149,20 +151,64 @@ private fun WakeScene(ui: RoutineUi, actions: KidActions) {
             drawCircle(lerp(Color(0xFF223330), Color(0xFF7FBF6A), t), size.width * 0.55f, Offset(size.width * 0.85f, size.height * 1.5f))
         }
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 64.dp).fillMaxHeight(0.62f)) {
-            SliceDisc(slicesFor(ui), 0f, Modifier.alpha(0.9f), currentIndex = 0)
+            RoutineClock(ui, Modifier.alpha(0.9f), progress = 0f)
         }
     }
 }
 
 @Composable
 private fun RunScreen(ui: RoutineUi, actions: KidActions) {
-    val cur = ui.current
     Box(Modifier.fillMaxSize().background(Cream).padding(20.dp), contentAlignment = Alignment.Center) {
-        SliceDisc(
-            slicesFor(ui), progressOf(ui), Modifier.fillMaxHeight(),
-            // +1 for the wake-up slice in front; before the first step that one is current.
-            currentIndex = ui.currentIndex + 1,
-            onCurrentClick = cur?.let { c -> { actions.done(c.step.id) } },
+        RoutineClock(ui, Modifier.fillMaxHeight()) { CenterStep(ui, actions) }
+    }
+}
+
+/**
+ * The clock in the parent's chosen look: coloured slices, or the one-colour Time Timer with icons
+ * where each step has to be finished. [center] goes in the middle of either.
+ */
+@Composable
+private fun RoutineClock(
+    ui: RoutineUi,
+    modifier: Modifier,
+    showIcons: Boolean = true,
+    progress: Float = progressOf(ui),
+    center: @Composable () -> Unit = {},
+) {
+    val p = ui.plan
+    if (ui.clockStyle == "timer" && p != null) {
+        val morning = Duration.between(p.wake, p.leave).toMinutes()
+        val left = if (progress <= 0f) Duration.between(p.wake, p.leave).seconds / 60.0
+        else Duration.between(ui.now, p.leave).seconds / 60.0
+        val rim = p.steps.filter { it.end.isAfter(it.start) }.map { ps ->
+            RimIcon(ps.step.icon, Duration.between(ps.end, p.leave).seconds / 60.0, ps.step.id in ui.done)
+        }
+        TimerFace(left, timerDialMinutes(morning), rim, modifier, showIcons = showIcons, center = center)
+    } else {
+        // +1 for the wake-up slice in front; before the first step that one is current.
+        SliceDisc(slicesFor(ui), progress, modifier, currentIndex = ui.currentIndex + 1, showIcons = showIcons, center = center)
+    }
+}
+
+/**
+ * The step to do now, big in the middle of the clock (before the first step: the first one, faded).
+ * A tap says "done".
+ */
+@Composable
+private fun CenterStep(ui: RoutineUi, actions: KidActions) {
+    val cur = ui.current
+    val step = (cur ?: ui.plan?.steps?.firstOrNull())?.step ?: return
+    val done = step.id in ui.done
+    val pulse = rememberInfiniteTransition(label = "pulse")
+    val sc by pulse.animateFloat(1f, 1.08f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "s")
+    BoxWithConstraints(
+        Modifier.fillMaxSize(0.32f).clip(CircleShape).background(Color.White.copy(alpha = 0.95f))
+            .then(if (cur != null) Modifier.clickable { actions.done(cur.step.id) } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            step.icon, fontSize = (maxWidth.value * 0.55f).sp,
+            modifier = Modifier.scale(if (cur != null && !done) sc else 1f).alpha(if (cur == null || done) 0.4f else 1f),
         )
     }
 }
@@ -173,7 +219,7 @@ private fun AskScreen(ui: RoutineUi, actions: KidActions) {
     val icon = ui.askIcon ?: return
     Box(Modifier.fillMaxSize().background(Cream)) {
         Box(Modifier.align(Alignment.TopStart).padding(20.dp).size(150.dp)) {
-            SliceDisc(slicesFor(ui), progressOf(ui), Modifier.fillMaxSize(), showIcons = false)
+            RoutineClock(ui, Modifier.fillMaxSize(), showIcons = false)
         }
         Column(
             Modifier.fillMaxSize().padding(24.dp),

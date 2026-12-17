@@ -162,6 +162,9 @@
     <string name="reminder_spacing">Υπενθυμίσεις σε ένα τμήμα</string>
     <string name="spacing_log">Πιο συχνά προς το τέλος</string>
     <string name="spacing_even">Ομοιόμορφα</string>
+    <string name="clock_style">Ρολόι</string>
+    <string name="clock_slices">Χρωματιστά τμήματα</string>
+    <string name="clock_timer">Ένα χρώμα, εικονίδια στην ώρα λήξης</string>
     <string name="routine_total">Κάθε μέρα: %1$d λεπτά πριν την αναχώρηση, συν τα έξτρα κάποιων ημερών.</string>
     <string name="q_underwear">Καθαρό εσώρουχο;</string>
     <string name="q_snackbox">Δεκατιανό στην τσάντα;</string>
