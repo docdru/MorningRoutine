@@ -145,6 +145,11 @@ fun RoutineTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
         Chip(stringResource(R.string.spacing_even), s.reminderSpacing == "even") { update { it.copy(reminderSpacing = "even") } }
         Chip(stringResource(R.string.spacing_log), s.reminderSpacing != "even") { update { it.copy(reminderSpacing = "log") } }
     }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.clock_style), color = Ink)
+        Chip(stringResource(R.string.clock_slices), s.clockStyle != "timer") { update { it.copy(clockStyle = "slices") } }
+        Chip(stringResource(R.string.clock_timer), s.clockStyle == "timer") { update { it.copy(clockStyle = "timer") } }
+    }
     if (plan != null) RoutineBar(s, plan, sel?.id) { selId = it }
     Hint(stringResource(R.string.routine_bar_hint))
 

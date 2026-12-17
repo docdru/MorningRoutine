@@ -91,6 +91,11 @@ data class Settings(
     val questions: List<Question> = emptyList(),
     /** How reminders spread over a slice: "log" = closer together toward its end, "even". */
     val reminderSpacing: String = "log",
+    /**
+     * Look of the kid's clock: "slices" = one coloured slice per step; "timer" = one red area from now
+     * to leave time, with each step's icon where it has to be finished. Both sit on a real clock face.
+     */
+    val clockStyle: String = "slices",
     val checkBackMaxRepeats: Int = 3,
     val starGoal: Int = 5,
     val treatIcon: String = "🎁",
