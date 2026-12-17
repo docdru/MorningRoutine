@@ -164,7 +164,7 @@
     <string name="spacing_even">Gleichmässig verteilt</string>
     <string name="clock_style">Uhr</string>
     <string name="clock_slices">Farbige Abschnitte</string>
-    <string name="clock_timer">Eine Farbe, Symbole beim Fertig-Zeitpunkt</string>
+    <string name="clock_timer">Eine Farbe, Symbole bei der Fertigzeit</string>
     <string name="routine_total">Jeden Tag: %1$d min vor dem Losgehen, plus Extras an einzelnen Tagen.</string>
     <string name="q_underwear">Frische Unterhose?</string>
     <string name="q_snackbox">Znünibox eingepackt?</string>
