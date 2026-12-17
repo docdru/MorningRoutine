@@ -46,7 +46,9 @@ import app.morningroutine.R
 import app.morningroutine.RoutineUi
 import app.morningroutine.data.WAKE_COLOR
 import app.morningroutine.data.colorArgb
-import app.morningroutine.data.timerDialMinutes
+import app.morningroutine.data.clockArc
+import app.morningroutine.data.clockPosition
+import app.morningroutine.data.clockWindowStart
 import java.time.Duration
 
 interface KidActions {
@@ -112,21 +114,19 @@ fun Gear(modifier: Modifier, dark: Boolean = false, onLongPress: () -> Unit) {
     ) { Text("⚙", fontSize = 22.sp, color = (if (dark) Color.White else Ink).copy(alpha = 0.25f)) }
 }
 
-/** The circle: a sun slice from wake time to the first step, then one slice per step. */
+/**
+ * The slices on the real clock face: a sun slice from wake time to the first step, then one slice
+ * per step. A slice outside the hour shown stays in the list, empty, so indices match the plan.
+ */
 private fun slicesFor(ui: RoutineUi): List<DiscSlice> {
     val p = ui.plan ?: return emptyList()
-    val total = Duration.between(p.wake, p.leave).seconds.toFloat().coerceAtLeast(1f)
-    fun frac(t: java.time.LocalDateTime) = (Duration.between(p.wake, t).seconds / total).coerceIn(0f, 1f)
+    fun slice(icon: String, color: Color, from: java.time.LocalDateTime, to: java.time.LocalDateTime): DiscSlice {
+        val arc = clockArc(from, to, p) ?: return DiscSlice(icon, color, 0f, 0f)
+        return DiscSlice(icon, color, arc.first, arc.second)
+    }
     val first = p.steps.firstOrNull()?.start ?: p.leave
-    val wake = DiscSlice("☀️", Color(WAKE_COLOR), 0f, frac(first))
-    return listOf(wake) + p.steps.mapIndexed { i, ps -> DiscSlice(ps.step.icon, Color(ps.step.colorArgb(i)), frac(ps.start), frac(ps.end)) }
-}
-
-/** How far through the morning we are: 0 at wake time, 1 at leave time. */
-private fun progressOf(ui: RoutineUi): Float {
-    val p = ui.plan ?: return 0f
-    val total = Duration.between(p.wake, p.leave).seconds.toFloat().coerceAtLeast(1f)
-    return (Duration.between(p.wake, ui.now).seconds / total).coerceIn(0f, 1f)
+    val wake = slice("☀️", Color(WAKE_COLOR), p.wake, first)
+    return listOf(wake) + p.steps.mapIndexed { i, ps -> slice(ps.step.icon, Color(ps.step.colorArgb(i)), ps.start, ps.end) }
 }
 
 @Composable
@@ -151,7 +151,7 @@ private fun WakeScene(ui: RoutineUi, actions: KidActions) {
             drawCircle(lerp(Color(0xFF223330), Color(0xFF7FBF6A), t), size.width * 0.55f, Offset(size.width * 0.85f, size.height * 1.5f))
         }
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 64.dp).fillMaxHeight(0.62f)) {
-            RoutineClock(ui, Modifier.alpha(0.9f), progress = 0f)
+            RoutineClock(ui, Modifier.alpha(0.9f), at = ui.plan?.wake)
         }
     }
 }
@@ -172,21 +172,29 @@ private fun RoutineClock(
     ui: RoutineUi,
     modifier: Modifier,
     showIcons: Boolean = true,
-    progress: Float = progressOf(ui),
+    /** The time the clock shows; the wake scene shows the whole morning still ahead. */
+    at: java.time.LocalDateTime? = null,
     center: @Composable () -> Unit = {},
 ) {
     val p = ui.plan
-    if (ui.clockStyle == "timer" && p != null) {
-        val morning = Duration.between(p.wake, p.leave).toMinutes()
-        val left = if (progress <= 0f) Duration.between(p.wake, p.leave).seconds / 60.0
-        else Duration.between(ui.now, p.leave).seconds / 60.0
-        val rim = p.steps.filter { it.end.isAfter(it.start) }.map { ps ->
-            RimIcon(ps.step.icon, Duration.between(ps.end, p.leave).seconds / 60.0, ps.step.id in ui.done)
+    if (p == null) {
+        SliceDisc(emptyList(), clockPosition(ui.now), clockPosition(ui.now), modifier, showIcons = showIcons, center = center)
+        return
+    }
+    val windowStart = clockWindowStart(p)
+    val t = (at ?: ui.now).let { if (it.isBefore(windowStart)) windowStart else if (it.isAfter(p.leave)) p.leave else it }
+    if (ui.clockStyle == "timer") {
+        val left = Duration.between(t, p.leave).seconds / 3600f
+        val rim = p.steps.filter { it.end.isAfter(it.start) && !it.end.isBefore(windowStart) }.map { ps ->
+            RimIcon(ps.step.icon, clockPosition(ps.end), ps.step.id in ui.done)
         }
-        TimerFace(left, timerDialMinutes(morning), rim, modifier, showIcons = showIcons, center = center)
+        TimerFace(clockPosition(t), left, rim, modifier, showIcons = showIcons, center = center)
     } else {
         // +1 for the wake-up slice in front; before the first step that one is current.
-        SliceDisc(slicesFor(ui), progress, modifier, currentIndex = ui.currentIndex + 1, showIcons = showIcons, center = center)
+        SliceDisc(
+            slicesFor(ui), clockPosition(t), clockPosition(windowStart), modifier,
+            currentIndex = ui.currentIndex + 1, showIcons = showIcons, center = center,
+        )
     }
 }
 
