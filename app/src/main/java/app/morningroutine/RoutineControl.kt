@@ -8,7 +8,8 @@ import java.time.LocalDate
 /**
  * Lets a parent stop the routine that is on screen: the test routine from its ✕ button, a real
  * one from the settings (behind the PIN). A stopped real routine stays stopped for the rest of
- * the day, so the app doesn't bring it back when it is opened again.
+ * the day, so the app doesn't bring it back when it is opened again. The same holds once the
+ * kid is out of the door: that morning's routine is over, even if the late window is still open.
  */
 object RoutineControl {
     private const val PREFS = "routine-control"
@@ -28,7 +29,15 @@ object RoutineControl {
         a.stopRoutine()
     }
 
-    fun stoppedToday(ctx: Context): Boolean = prefs(ctx).getString(KEY_STOPPED, null) == LocalDate.now().toString()
+    /** The real routine of [date] is over (the kid left), so it must not start again that day. */
+    fun markFinished(ctx: Context, date: LocalDate) {
+        prefs(ctx).edit { putString(KEY_STOPPED, date.toString()) }
+    }
+
+    fun stoppedToday(ctx: Context): Boolean = stoppedOn(ctx, LocalDate.now())
+
+    /** The routine of [date] was stopped by a parent or finished by the kid leaving. */
+    fun stoppedOn(ctx: Context, date: LocalDate): Boolean = prefs(ctx).getString(KEY_STOPPED, null) == date.toString()
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

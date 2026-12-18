@@ -104,7 +104,7 @@ class RoutineEngine(
     fun start() {
         val now = clock()
         val plan = if (demo) demoPlan(now) else Planner.current(now, settings) ?: Planner.plan(now.toLocalDate(), settings)
-        if (plan == null) {
+        if (plan == null || (!demo && RoutineControl.stoppedOn(ctx, plan.date))) {
             _ui.value = _ui.value.copy(phase = Phase.DONE)
             onFinished?.invoke()
             return
@@ -177,7 +177,7 @@ class RoutineEngine(
             val nudgeAt = firstStart.minusSeconds(minOf(60L, quiet / 2))
             if (quiet >= 20 && !now.isBefore(nudgeAt) && now.isBefore(firstStart)) {
                 wakeNudged = true
-                scope.launch { Tones.wakePhrase(0, 0.25); voice.say("wake", Kinds.REMINDER, chime = false) }
+                speak { Tones.wakePhrase(0, 0.25); voice.say("wake", Kinds.REMINDER, chime = false) }
             } else if (!now.isBefore(firstStart)) wakeNudged = true
         }
 
@@ -189,7 +189,7 @@ class RoutineEngine(
             val ln = lateNext
             if (next.phase == Phase.LATE && (ln == null || !now.isBefore(ln))) {
                 lateNext = now.plusMinutes(2)
-                scope.launch { Tones.knock(); voice.say("late", Kinds.REMINDER, chime = false) }
+                speak { Tones.knock(); voice.say("late", Kinds.REMINDER, chime = false) }
             }
             _ui.value = next
             return
@@ -203,7 +203,7 @@ class RoutineEngine(
             announced += cur.step.id
             // Don't replay old reminders if the screen was opened late, only the current one.
             if (Duration.between(cur.start, now).seconds < 120 || announced.size == 1) {
-                scope.launch { voice.say(cur.step.id, Kinds.REMINDER, fallbackText = cur.step.label) }
+                speak { voice.say(cur.step.id, Kinds.REMINDER, fallbackText = cur.step.label) }
             }
             if (cur.step.checkBackAfter > 0) nextAsk[cur.step.id] = cur.start.plusSeconds(scaled(cur.step.checkBackAfter))
             for (q in cur.step.questions) {
@@ -231,7 +231,7 @@ class RoutineEngine(
                     reminded += key
                     // Only fresh ones: opening the screen late doesn't replay a backlog.
                     if (Duration.between(at, now).seconds < 60 && next.phase != Phase.ASK) {
-                        scope.launch { voice.say(cur.step.id, Kinds.REMINDER, fallbackText = cur.step.label) }
+                        speak { voice.say(cur.step.id, Kinds.REMINDER, fallbackText = cur.step.label) }
                     }
                 }
             }
@@ -246,10 +246,24 @@ class RoutineEngine(
                 nextAsk.remove(due)
                 askCount[due] = (askCount[due] ?: 0) + 1
                 next = next.copy(phase = Phase.ASK, askStepId = due)
-                scope.launch { say(due, Kinds.CHECKBACK) }
+                speak { say(due, Kinds.CHECKBACK) }
             }
         }
         _ui.value = next
+    }
+
+    /** Reminders, questions and answers queued or playing; cancelled when the kid is out. */
+    private val speech = mutableListOf<Job>()
+
+    private fun speak(block: suspend CoroutineScope.() -> Unit) {
+        speech.removeAll { it.isCompleted }
+        speech += scope.launch(block = block)
+    }
+
+    private fun stopSpeech() {
+        speech.forEach { it.cancel() }
+        speech.clear()
+        voice.stop()
     }
 
     /** Speaks a line for a step or a question key. */
@@ -312,7 +326,7 @@ class RoutineEngine(
             finish()
             return
         }
-        scope.launch { say(stepId, Kinds.WELLDONE, chime = false) }
+        speak { say(stepId, Kinds.WELLDONE, chime = false) }
     }
 
     /** Kid tapped the clock ("not yet"). */
@@ -324,7 +338,7 @@ class RoutineEngine(
         }
         val back = if (s.secondsLeft <= 0) Phase.LATE else Phase.RUN
         _ui.value = s.copy(phase = back, askStepId = null)
-        scope.launch { say(stepId, Kinds.NOTYET, chime = false) }
+        speak { say(stepId, Kinds.NOTYET, chime = false) }
     }
 
     /** Out the door. A star if it happened before leave time. */
@@ -333,7 +347,12 @@ class RoutineEngine(
         val p = s.plan ?: return
         if (s.phase == Phase.STAR || s.phase == Phase.DONE) return
         stopWakeScene()
+        stopSpeech()
         finishedAt = clock()
+        // Out of the door: this morning is over. Without this, closing the reward screen brought
+        // the routine back from the home screen (still inside the leave + late window), and it
+        // went on with reminders and "running late" knocks after the kid had left.
+        if (!demo) RoutineControl.markFinished(ctx, p.date)
         val onTime = !clock().isAfter(p.leave)
         if (onTime && !demo) {
             val today = p.date.toString()
@@ -357,7 +376,7 @@ class RoutineEngine(
             stars = stars,
             treatEarned = onTime && stars > 0 && stars % goal == 0,
         )
-        scope.launch {
+        speak {
             if (onTime) {
                 Tones.fanfare()
                 voice.say("star", Kinds.WELLDONE, chime = false)
@@ -426,7 +445,7 @@ class RoutineEngine(
         if (_ui.value.phase != Phase.STAR) _ui.value = _ui.value.copy(phase = Phase.DONE)
         tickJob?.cancel()
         stopWakeScene()
-        voice.stop()
+        stopSpeech()
         restoreVolume()
         onFinished?.invoke()
     }
