@@ -34,7 +34,10 @@ object RoutineControl {
         prefs(ctx).edit { putString(KEY_STOPPED, date.toString()) }
     }
 
-    fun stoppedToday(ctx: Context): Boolean = prefs(ctx).getString(KEY_STOPPED, null) == LocalDate.now().toString()
+    fun stoppedToday(ctx: Context): Boolean = stoppedOn(ctx, LocalDate.now())
+
+    /** The routine of [date] was stopped by a parent or finished by the kid leaving. */
+    fun stoppedOn(ctx: Context, date: LocalDate): Boolean = prefs(ctx).getString(KEY_STOPPED, null) == date.toString()
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

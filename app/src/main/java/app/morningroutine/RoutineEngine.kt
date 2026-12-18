@@ -104,7 +104,7 @@ class RoutineEngine(
     fun start() {
         val now = clock()
         val plan = if (demo) demoPlan(now) else Planner.current(now, settings) ?: Planner.plan(now.toLocalDate(), settings)
-        if (plan == null || (!demo && RoutineControl.stoppedToday(ctx))) {
+        if (plan == null || (!demo && RoutineControl.stoppedOn(ctx, plan.date))) {
             _ui.value = _ui.value.copy(phase = Phase.DONE)
             onFinished?.invoke()
             return
