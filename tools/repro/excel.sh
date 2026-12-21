@@ -6,7 +6,7 @@ T="python3 tools/repro/tap.py"
 crash() { echo "===== CRASH BUFFER ($1) ====="; adb logcat -b crash -d; echo "===== AndroidRuntime/HolidayImport ($1) ====="; adb logcat -d -s AndroidRuntime:E HolidayImport:W ActivityTaskManager:W; }
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n $PKG/.MainActivity; sleep 5; python3 tools/repro/tap.py "Got it"; adb shell am force-stop $PKG
-echo '{"setupDone":true,"pin":"1234"}' | adb shell "run-as $PKG sh -c 'cat > files/settings.json'"
+echo '{"setupDone":true,"pin":"1234","municipality":"Männedorf"}' | adb shell "run-as $PKG sh -c 'cat > files/settings.json'"
 adb shell run-as $PKG cat files/settings.json
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
@@ -27,11 +27,22 @@ adb shell input keyevent KEYCODE_BACK; sleep 5
 adb exec-out screencap -p > out/4-after-back.png
 adb shell dumpsys activity activities | grep -E "ResumedActivity" | head
 crash "after cancel"
-# Second attempt: pick a real file from Downloads.
-printf 'x' > /tmp/x.txt
+# Second attempt: pick the canton's real file from Downloads.
+F=schulferien_ganzer_kanton_2026_2027.xlsx
+curl -sSfL -o /tmp/$F "https://www.zh.ch/content/dam/zhweb/bilder-dokumente/themen/bildung/bildungssystem/schulferien/volksschulen/$F"
+ls -l /tmp/$F; file /tmp/$F; unzip -l /tmp/$F | head -30
+cp /tmp/$F out/
+adb push /tmp/$F /sdcard/Download/$F
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/$F
+adb logcat -c; adb logcat -b crash -c
 $T "Import Excel file…" --scroll 6
-sleep 5
+sleep 4
 adb exec-out screencap -p > out/5-picker-again.png
-crash "second tap"
+$T "$F" || { $T "Show roots" ; $T "Downloads"; $T "$F"; }
+sleep 8
+adb exec-out screencap -p > out/6-after-pick.png
+adb shell dumpsys activity activities | grep -E "ResumedActivity" | head
+python3 tools/repro/tap.py "__none__" || true
+crash "after pick"
 adb logcat -d > out/logcat.txt
 exit 0
