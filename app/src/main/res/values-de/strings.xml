@@ -182,7 +182,7 @@
     <string name="says_start">Zu Beginn</string>
     <string name="says_after">nach %1$s min</string>
     <string name="crash_title">Die App ist zuletzt abgestürzt</string>
-    <string name="crash_hint">Bitte auf «Teilen» tippen und den Text an die Person schicken, die die App repariert. Er enthält keine persönlichen Daten, nur die Stelle im Code.</string>
+    <string name="crash_hint">Bitte auf «Teilen» tippen und den Text an die Person schicken, die die App repariert. Er enthält die App-Version, das Gerätemodell, die Android-Version und die Stelle im Code. Keine persönlichen Daten.</string>
     <string name="crash_share">Teilen</string>
     <string name="crash_dismiss">Ausblenden</string>
 </resources>
