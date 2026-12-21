@@ -98,6 +98,34 @@ class HolidayImportTest {
         assertTrue(r.isFailure)
     }
 
+    @Test fun namesComeFromTheRowAboveVonBis() {
+        val grid = listOf(
+            listOf("Gemeinde", "Herbstferien", "", "Weihnachtsferien", ""),
+            listOf("", "von", "bis", "von", "bis"),
+            listOf("Männedorf", "05.10.2026", "16.10.2026", "21.12.2026", "01.01.2027"),
+        )
+        assertEquals(
+            listOf(
+                DateRange("2026-10-05", "2026-10-16", "Herbstferien"),
+                DateRange("2026-12-21", "2027-01-01", "Weihnachtsferien"),
+            ),
+            HolidayImport.fromGrid(grid, "Männedorf").ranges,
+        )
+    }
+
+    @Test fun findsXlsxLinksInTheCantonPage() {
+        val html = """<a href="/content/dam/zhweb/x/schulferien_ganzer_kanton_2026_2027.xlsx">XLSX</a>
+            <a href='https://www.zh.ch/content/dam/zhweb/x/Schulferien_2027_2028.xlsx?download=1'>b</a>
+            <a href="/content/dam/other/budget.xlsx">no</a><a href="http://evil.example/schulferien.xlsx">no</a>"""
+        assertEquals(
+            listOf(
+                "https://www.zh.ch/content/dam/zhweb/x/schulferien_ganzer_kanton_2026_2027.xlsx",
+                "https://www.zh.ch/content/dam/zhweb/x/Schulferien_2027_2028.xlsx",
+            ),
+            HolidayImport.xlsxLinks(html, "https://www.zh.ch/de/bildung/bildungssystem/schulferien.html"),
+        )
+    }
+
     private fun zip(vararg files: Pair<String, String>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { z ->

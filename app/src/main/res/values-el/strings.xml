@@ -181,8 +181,10 @@
     <string name="slice_says">Τι λέει το ρολόι</string>
     <string name="says_start">Στην αρχή</string>
     <string name="says_after">μετά από %1$s λεπτά</string>
-    <string name="crash_title">Η εφαρμογή τερματίστηκε απρόσμενα την τελευταία φορά</string>
+    <string name="crash_title">Η εφαρμογή τερματίστηκε απρόσμενα</string>
     <string name="crash_hint">Πατήστε Κοινοποίηση και στείλτε αυτό το κείμενο σε όποιον διορθώνει την εφαρμογή. Περιέχει την έκδοση της εφαρμογής, το μοντέλο και την έκδοση Android της συσκευής και το σημείο του κώδικα. Χωρίς προσωπικά δεδομένα.</string>
     <string name="crash_share">Κοινοποίηση</string>
     <string name="crash_dismiss">Απόκρυψη</string>
+    <string name="download_zh">Λήψη από zh.ch</string>
+    <string name="download_zh_busy">Λήψη…</string>
 </resources>

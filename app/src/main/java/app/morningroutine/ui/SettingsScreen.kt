@@ -64,6 +64,8 @@ import app.morningroutine.PinScreen
 import app.morningroutine.CrashLog
 import app.morningroutine.R
 import app.morningroutine.RoutineControl
+import app.morningroutine.data.DateRange
+import app.morningroutine.data.HolidayDownload
 import app.morningroutine.data.HolidayImport
 import app.morningroutine.data.LIBRARY_STEPS
 import app.morningroutine.data.OffReason
@@ -171,7 +173,7 @@ private fun CrashReportCard() {
     SectionCard(shareTitle) {
         Hint(stringResource(R.string.crash_hint))
         Text(
-            text.lines().take(25).joinToString("\n"),
+            text.lines().take(40).joinToString("\n"),
             fontSize = 11.sp, fontFamily = FontFamily.Monospace, lineHeight = 13.sp,
             modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp),
         )
@@ -447,6 +449,13 @@ private fun CalendarTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
     HolidaysCard(s, update)
 }
 
+/** New ranges win (so better names replace old ones), but a range the parent switched off stays off. */
+private fun mergeHolidays(old: List<DateRange>, new: List<DateRange>): List<DateRange> {
+    val enabled = old.associate { (it.from to it.to) to it.enabled }
+    return (new.map { it.copy(enabled = enabled[it.from to it.to] ?: it.enabled) } + old)
+        .distinctBy { it.from to it.to }.sortedBy { it.from }
+}
+
 @Composable
 private fun HolidaysCard(s: Settings, update: ((Settings) -> Settings) -> Unit) {
     val ctx = LocalContext.current
@@ -457,6 +466,7 @@ private fun HolidaysCard(s: Settings, update: ((Settings) -> Settings) -> Unit) 
     val noPicker = stringResource(R.string.import_no_picker)
     val scope = rememberCoroutineScope()
     val onPicked: (Uri?) -> Unit = { uri ->
+        CrashLog.event(ctx, "holiday import: picker returned " + if (uri == null) "nothing" else "a file")
         if (uri != null) scope.launch {
             // Read and parse off the main thread; any failure becomes a message, never a crash.
             val res = withContext(Dispatchers.IO) {
@@ -469,7 +479,7 @@ private fun HolidaysCard(s: Settings, update: ((Settings) -> Settings) -> Unit) 
                 if (r.ranges.isEmpty()) {
                     Toast.makeText(ctx, importNone.format(s.municipality), Toast.LENGTH_LONG).show()
                 } else {
-                    update { st -> st.copy(schoolHolidays = (st.schoolHolidays + r.ranges).distinctBy { it.from to it.to }.sortedBy { it.from }) }
+                    update { st -> st.copy(schoolHolidays = mergeHolidays(st.schoolHolidays, r.ranges)) }
                     Toast.makeText(ctx, importMsg.format(r.ranges.size), Toast.LENGTH_LONG).show()
                 }
             }.onFailure { e ->
@@ -478,10 +488,31 @@ private fun HolidaysCard(s: Settings, update: ((Settings) -> Settings) -> Unit) 
             }
         }
     }
+    var downloading by remember { mutableStateOf(false) }
+    val download = {
+        downloading = true
+        scope.launch {
+            val res = withContext(Dispatchers.IO) { runCatching { HolidayDownload.fetch(s.municipality) } }
+            downloading = false
+            res.onSuccess { r ->
+                if (r.ranges.isEmpty()) {
+                    Toast.makeText(ctx, importNone.format(s.municipality), Toast.LENGTH_LONG).show()
+                } else {
+                    update { st -> st.copy(schoolHolidays = mergeHolidays(st.schoolHolidays, r.ranges)) }
+                    Toast.makeText(ctx, importMsg.format(r.ranges.size), Toast.LENGTH_LONG).show()
+                }
+            }.onFailure { e ->
+                Log.w("HolidayImport", "zh.ch download failed", e)
+                Toast.makeText(ctx, importFailed.format(e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+            }
+        }
+        Unit
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), onPicked)
     val fallbackPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent(), onPicked)
     val openPicker = {
         // Some tablets (kids profiles, trimmed Samsung images) have no app for "open document".
+        CrashLog.event(ctx, "holiday import: launching file picker")
         val opened = runCatching {
             picker.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream", "*/*"))
         }.recoverCatching { fallbackPicker.launch("*/*") }
@@ -496,7 +527,12 @@ private fun HolidaysCard(s: Settings, update: ((Settings) -> Settings) -> Unit) 
         LabeledRow(stringResource(R.string.school_holidays_off)) { Switch(s.holidaysEnabled, { v -> update { it.copy(holidaysEnabled = v) } }) }
         LabeledRow(stringResource(R.string.public_holidays_off)) { Switch(s.publicHolidaysEnabled, { v -> update { it.copy(publicHolidaysEnabled = v) } }) }
         Hint(stringResource(R.string.holidays_hint))
-        Button(onClick = openPicker) { Text(stringResource(R.string.import_xlsx)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = download, enabled = !downloading && s.municipality.isNotBlank()) {
+                Text(stringResource(if (downloading) R.string.download_zh_busy else R.string.download_zh))
+            }
+            OutlinedButton(onClick = openPicker) { Text(stringResource(R.string.import_xlsx)) }
+        }
         OutlinedTextField(
             paste, { paste = it }, label = { Text(stringResource(R.string.paste_ranges)) },
             placeholder = { Text("Herbstferien 05.10.2026 - 16.10.2026") }, minLines = 2, modifier = Modifier.fillMaxWidth(),

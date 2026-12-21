@@ -26,25 +26,60 @@ object HolidayImport {
 
     fun fromGrid(grid: List<List<String>>, municipality: String): Result {
         val needle = normalize(municipality)
-        var header: List<String> = emptyList()
+        // Text rows above the data. The last one is often "von | bis", with the holiday names one row higher.
+        val headers = ArrayDeque<List<String>>()
         val out = mutableListOf<DateRange>()
         var matched = 0
         var rowsWithDates = 0
         for (row in grid) {
             val rowRanges = rangesInRow(row)
             if (rowRanges.isEmpty()) {
-                if (row.count { it.isNotBlank() } >= 2) header = row
+                if (row.count { it.isNotBlank() } >= 2) {
+                    headers.addFirst(row)
+                    if (headers.size > 3) headers.removeLast()
+                }
                 continue
             }
             rowsWithDates++
             if (row.none { normalize(it).contains(needle) }) continue
             matched++
             for ((col, r) in rowRanges) {
-                val name = header.getOrNull(col)?.trim().orEmpty()
-                out += r.copy(name = name.ifEmpty { r.name })
+                out += r.copy(name = headerName(headers, col) ?: r.name)
             }
         }
         return Result(out.distinctBy { it.from to it.to }.sortedBy { it.from }, matched, rowsWithDates)
+    }
+
+    private val GENERIC_HEADERS = setOf(
+        "von", "bis", "ab", "beginn", "ende", "anfang", "start", "datum", "from", "to", "end", "date", "gemeinde",
+        "schulgemeinde", "municipality", "-", "–",
+    )
+
+    /** The nearest meaningful header text for a column: same column first, then a merged cell to its left. */
+    private fun headerName(headers: Collection<List<String>>, col: Int): String? {
+        for (h in headers) {
+            for (c in col downTo maxOf(0, col - 1)) {
+                val t = h.getOrNull(c)?.trim().orEmpty()
+                if (t.isNotEmpty() && t.lowercase().trim(':', '.') !in GENERIC_HEADERS && parseTextRanges(t).isEmpty()) return t
+            }
+        }
+        return null
+    }
+
+    /**
+     * Finds links to the canton's holiday XLSX files in the zh.ch "Schulferien" page.
+     * Relative links are resolved against [base]; only https links are returned.
+     */
+    fun xlsxLinks(html: String, base: String): List<String> {
+        val baseUri = java.net.URI(base)
+        return Regex("""href\s*=\s*["']([^"']+?\.xlsx)(?:[?#][^"']*)?["']""", RegexOption.IGNORE_CASE)
+            .findAll(html)
+            .map { it.groupValues[1].replace("&amp;", "&") }
+            .filter { it.contains("schulferien", ignoreCase = true) }
+            .mapNotNull { runCatching { baseUri.resolve(it.replace(" ", "%20")).toString() }.getOrNull() }
+            .filter { it.startsWith("https://") }
+            .distinct()
+            .toList()
     }
 
     /** Parses free text: one or more ranges, e.g. "Herbstferien 06.10.2026 - 16.10.2026" or "2026-10-06 2026-10-16". */

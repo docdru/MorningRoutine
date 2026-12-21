@@ -34,7 +34,8 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
     (get dressed, breakfast, teeth, Znüni, shoes, out the door), weekday extras such as swim gear on
     Wednesday, your own steps
   - skip tomorrow, skip days, turn a day on once, change the leave time once
-  - school holidays by municipality (import the Canton of Zürich "Schulferien" Excel file, or paste ranges),
+  - school holidays by municipality (download the Canton of Zürich "Schulferien" files from zh.ch in one tap,
+    import the Excel file by hand, or paste ranges),
     Zürich public holidays computed automatically
   - fixed volume during the routine only
   - voice languages English, Deutsch, Züritüütsch and Ελληνικά (one or several, mixed at random);
