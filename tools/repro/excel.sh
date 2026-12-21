@@ -44,5 +44,14 @@ adb exec-out screencap -p > out/6-after-pick.png
 adb shell dumpsys activity activities | grep -E "ResumedActivity" | head
 python3 tools/repro/tap.py "__none__" || true
 crash "after pick"
+# Crash report: force a crash, reopen Settings, the report card must show.
+adb shell am crash app.morningroutine; sleep 4
+adb shell am start -W -n $PKG/.MainActivity --ez pin true; sleep 4
+$T "Got it" || true
+for d in 1 2 3 4; do $T $d; done
+sleep 2
+adb exec-out screencap -p > out/7-crash-card.png
+python3 tools/repro/tap.py "The app crashed last time" && echo "CRASH CARD SHOWN"
+adb shell run-as $PKG cat files/last-crash.txt | head -12
 adb logcat -d > out/logcat.txt
 exit 0
