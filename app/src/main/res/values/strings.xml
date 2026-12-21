@@ -181,4 +181,8 @@
     <string name="slice_says">What the clock says</string>
     <string name="says_start">At the start</string>
     <string name="says_after">after %1$s min</string>
+    <string name="crash_title">The app crashed last time</string>
+    <string name="crash_hint">Please tap Share and send this text to whoever fixes the app. It contains no personal data, only where in the code it failed.</string>
+    <string name="crash_share">Share</string>
+    <string name="crash_dismiss">Dismiss</string>
 </resources>
