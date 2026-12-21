@@ -11,6 +11,7 @@ import app.morningroutine.web.WebServer
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         Alarms.ensureChannel(this)
         // A routine that was killed half-way could not put the volume back: do it now.
         VolumeMemory.restoreLeftovers(this)

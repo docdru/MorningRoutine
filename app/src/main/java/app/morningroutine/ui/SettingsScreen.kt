@@ -1,5 +1,7 @@
 package app.morningroutine.ui
 
+import android.content.Intent
+import androidx.compose.ui.text.font.FontFamily
 import android.net.Uri
 import android.util.Log
 import android.widget.Toast
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.morningroutine.PinScreen
+import app.morningroutine.CrashLog
 import app.morningroutine.R
 import app.morningroutine.RoutineControl
 import app.morningroutine.data.HolidayImport
@@ -137,6 +140,7 @@ fun SettingsScreen(onClose: () -> Unit) {
         Column(
             Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
         ) {
+            CrashReportCard()
             RunningRoutineCard()
             if (tab != Tab.UPDATE) UpdateBanner()
             when (tab) {
@@ -157,6 +161,32 @@ fun SettingsScreen(onClose: () -> Unit) {
 }
 
 /** Shown on every tab while a routine is on screen, so a parent can end it. */
+/** Shown after the app crashed: the error text, to share with whoever fixes it. */
+@Composable
+private fun CrashReportCard() {
+    val ctx = LocalContext.current
+    var report by remember { mutableStateOf(CrashLog.read(ctx)) }
+    val text = report ?: return
+    val shareTitle = stringResource(R.string.crash_title)
+    SectionCard(shareTitle) {
+        Hint(stringResource(R.string.crash_hint))
+        Text(
+            text.lines().take(25).joinToString("\n"),
+            fontSize = 11.sp, fontFamily = FontFamily.Monospace, lineHeight = 13.sp,
+            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, "MorningRoutine crash")
+                    .putExtra(Intent.EXTRA_TEXT, text)
+                runCatching { ctx.startActivity(Intent.createChooser(send, shareTitle)) }
+            }) { Text(stringResource(R.string.crash_share)) }
+            OutlinedButton(onClick = { CrashLog.clear(ctx); report = null }) { Text(stringResource(R.string.crash_dismiss)) }
+        }
+    }
+}
+
 @Composable
 private fun RunningRoutineCard() {
     val ctx = LocalContext.current
