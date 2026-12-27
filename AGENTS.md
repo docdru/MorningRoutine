@@ -23,7 +23,7 @@ Guidance for AI agents working on or reviewing this repository. Feature overview
 | Sentence library | `app/src/main/assets/voice/lines.json` | |
 | Audio generation | `tools/voicegen/` | `python3 tools/voicegen/generate.py --help` |
 | LAN settings page | `app/src/main/assets/web/index.html` | |
-| AI review (shared action `docdru/ai-review`) | `.github/ai-review.toml` | read from `main` |
+| AI review (shared action `docdru/ai-review`) | `.github/ai-review.toml` | read from `main`. Repository variable `AI_REVIEW_AUTO=off` stops automatic reviews; the PR label `ai-review` still starts one |
 
 ## Review guidelines
 
