@@ -45,12 +45,20 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
 - **First-run setup** walks through every permission the alarm needs, including Samsung's battery settings,
   and has a test alarm.
 
-## Server (in progress)
+## Server (optional)
 
-`server/` and `admin/` are a self-hosted server with a settings page for the browser: several children, their
+`server/` and `admin/` are a self-hosted server with an admin page for the browser: several children, their
 routines, days off and one star count, for this app and for a smartwatch
-([focuspinetime](https://github.com/docdru/focuspinetime)). Installation: [deploy/](deploy/README.md). The
-tablet app doesn't use it yet.
+([focuspinetime](https://github.com/docdru/focuspinetime)). Installation: [deploy/](deploy/README.md).
+
+Connect the tablet under **Settings → Server** with the address of the admin page and a code from there. A new
+child on the server takes over the tablet's routine and stars. After that:
+
+- Routine, days off and stars are only on the admin page. PIN, volume, permissions and tests stay on the tablet.
+- Changes arrive within seconds while the app is open, otherwise at most every half hour.
+- The tablet keeps a copy, and the alarm only uses that. If nothing has arrived for two days, the home screen
+  shows ⚠️.
+- A morning that ends on the watch ends on the tablet too, and gives one star.
 
 ## Install
 
