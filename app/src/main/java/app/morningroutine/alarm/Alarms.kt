@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import app.morningroutine.MainActivity
 import app.morningroutine.R
 import app.morningroutine.RoutineActivity
+import app.morningroutine.ServerSync
 import app.morningroutine.data.Planner
 import app.morningroutine.data.Store
 import java.time.LocalDateTime
@@ -129,5 +130,6 @@ class AlarmReceiver : BroadcastReceiver() {
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Alarms.scheduleNext(ctx)
+        ServerSync.scheduleTick(ctx)
     }
 }
