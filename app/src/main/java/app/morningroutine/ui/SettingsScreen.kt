@@ -64,6 +64,7 @@ import app.morningroutine.PinScreen
 import app.morningroutine.CrashLog
 import app.morningroutine.R
 import app.morningroutine.RoutineControl
+import app.morningroutine.ServerSync
 import app.morningroutine.data.DateRange
 import app.morningroutine.data.HolidayDownload
 import app.morningroutine.data.HolidayImport
@@ -96,6 +97,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 enum class Tab(val label: Int, val icon: String) {
+    SERVER(R.string.tab_server, "🏠"),
     WEEK(R.string.tab_week, "📅"),
     STEPS(R.string.tab_steps, "🪥"),
     PREVIEW(R.string.tab_preview, "👀"),
@@ -109,12 +111,18 @@ enum class Tab(val label: Int, val icon: String) {
     PIN(R.string.tab_pin, "🔒"),
 }
 
+/** On the server's admin page instead, once this tablet is connected. */
+private val SERVER_TABS = setOf(Tab.WEEK, Tab.STEPS, Tab.CALENDAR, Tab.REWARDS, Tab.REMOTE)
+
 @Composable
 fun SettingsScreen(onClose: () -> Unit) {
     val ctx = LocalContext.current
     val store = remember { Store.get(ctx) }
     val s by store.settings.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
+    val link by remember { ServerSync.get(ctx).link }.collectAsState()
+    val connected = link != null
+    var chosen by rememberSaveable { mutableStateOf<Tab?>(null) }
+    val tab = chosen?.takeUnless { connected && it in SERVER_TABS } ?: if (connected) Tab.SERVER else Tab.WEEK
     val update: ((Settings) -> Settings) -> Unit = { store.update(it) }
 
     Row(Modifier.fillMaxSize().background(Color(0xFFF3EEE4)).safeDrawingPadding()) {
@@ -123,12 +131,12 @@ fun SettingsScreen(onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(stringResource(R.string.settings_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
-            Tab.entries.forEach { t ->
+            Tab.entries.filterNot { connected && it in SERVER_TABS }.forEach { t ->
                 val sel = t == tab
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                         .background(if (sel) Color.White else Color.Transparent)
-                        .clickable { tab = t }.padding(horizontal = 12.dp, vertical = 10.dp),
+                        .clickable { chosen = t }.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(t.icon, fontSize = 20.sp)
@@ -146,12 +154,13 @@ fun SettingsScreen(onClose: () -> Unit) {
             RunningRoutineCard()
             if (tab != Tab.UPDATE) UpdateBanner()
             when (tab) {
+                Tab.SERVER -> ServerTab(link)
                 Tab.WEEK -> WeekTab(s, update)
                 Tab.STEPS -> RoutineTab(s, update)
                 Tab.PREVIEW -> PreviewTab(s)
                 Tab.CALENDAR -> CalendarTab(s, update)
                 Tab.REWARDS -> RewardsTab(s, update)
-                Tab.SOUND -> SoundTab(s, update)
+                Tab.SOUND -> SoundTab(s, connected, update)
                 Tab.LANGUAGE -> LanguageTab(s, update)
                 Tab.REMOTE -> RemoteTab(s, update)
                 Tab.SETUP -> SetupContent(firstRun = false)
@@ -581,7 +590,7 @@ private fun RewardsTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SoundTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
+private fun SoundTab(s: Settings, connected: Boolean, update: ((Settings) -> Settings) -> Unit) {
     val ctx = LocalContext.current
     val voice = rememberVoice()
     val scope = rememberCoroutineScope()
@@ -602,6 +611,7 @@ private fun SoundTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
             }) { Text("▶") }
         }
     }
+    if (connected) return // the rest is on the admin page
     SectionCard(stringResource(R.string.wake_scene)) {
         LabeledRow(stringResource(R.string.wake_scene_minutes)) { Stepper(s.wakeSceneMinutes, 0..30, " min") { v -> update { it.copy(wakeSceneMinutes = v) } } }
         OutlinedButton(onClick = { scope.launch { Tones.wakePhrase(0, 0.25); Tones.wakePhrase(1, 0.25) } }) { Text("▶ " + stringResource(R.string.preview)) }

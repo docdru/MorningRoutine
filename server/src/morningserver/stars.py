@@ -48,6 +48,12 @@ def record(
         conn.execute(update(mornings).where(where).values(**values))
 
 
+def finished(conn: Connection, child_id: int, day: date) -> bool:
+    """The child is out of the door, on whichever device. The other one can stop asking."""
+    where = (mornings.c.child_id == child_id) & (mornings.c.day == day.isoformat())
+    return bool(conn.execute(select(mornings.c.finished).where(where)).scalar())
+
+
 def change(conn: Connection, child_id: int, stars: int, reason: str, clock: Clock) -> None:
     conn.execute(
         insert(star_changes).values(

@@ -34,6 +34,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import app.morningroutine.alarm.Alarms
 import app.morningroutine.data.Planner
 import app.morningroutine.data.Store
@@ -44,6 +47,7 @@ import app.morningroutine.ui.SettingsScreen
 import app.morningroutine.ui.SetupScreen
 import app.morningroutine.ui.hideSystemBars
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -69,6 +73,7 @@ class MainActivity : ComponentActivity() {
             // the picked file still arrives, but only shortly after: a later restore asks for the PIN.
             screen = Screen.SETTINGS
         }
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { ServerSync.get(this@MainActivity).follow() } }
         setContent {
             AppTheme {
                 BackHandler(enabled = screen != Screen.HOME && store.settings.value.setupDone) { screen = Screen.HOME }
@@ -133,6 +138,7 @@ fun HomeScreen(onSettings: () -> Unit) {
     val store = remember { Store.get(ctx) }
     val settings by store.settings.collectAsState()
     val rewards by store.rewards.collectAsState()
+    val link by remember { ServerSync.get(ctx).link }.collectAsState()
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         while (true) { delay(30_000); now = LocalDateTime.now() }
@@ -165,8 +171,9 @@ fun HomeScreen(onSettings: () -> Unit) {
             }
         }
         Gear(Modifier.align(Alignment.TopEnd), dark = true, onLongPress = onSettings)
-        // A permission the alarm needs was taken away: show a warning for the parents.
-        if (!Alarms.ready(ctx)) {
+        // A permission the alarm needs was taken away, or changes from the server don't arrive:
+        // show a warning for the parents.
+        if (!Alarms.ready(ctx) || ServerSync.isStale(link)) {
             Text("⚠️", fontSize = 40.sp, modifier = Modifier.align(Alignment.TopStart).padding(16.dp))
         }
     }

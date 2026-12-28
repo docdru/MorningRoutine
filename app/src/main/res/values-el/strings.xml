@@ -187,4 +187,25 @@
     <string name="crash_dismiss">Απόκρυψη</string>
     <string name="download_zh">Λήψη από zh.ch</string>
     <string name="download_zh_busy">Λήψη…</string>
+    <string name="tab_server">Διακομιστής</string>
+    <string name="server_title">Σελίδα διαχείρισης για tablet και ρολόι</string>
+    <string name="server_hint">Με έναν διακομιστή MorningRoutine ρυθμίζεις τη ρουτίνα, τις ελεύθερες μέρες και τα αστέρια στη σελίδα διαχείρισής του. Το tablet και το ρολόι χρησιμοποιούν τότε τα ίδια.</string>
+    <string name="server_how">Στη σελίδα διαχείρισης άνοιξε τις συσκευές του παιδιού σου και πρόσθεσε αυτό το tablet. Εμφανίζεται ένας εξαψήφιος κωδικός.</string>
+    <string name="server_address">Διεύθυνση της σελίδας διαχείρισης</string>
+    <string name="server_code">Εξαψήφιος κωδικός</string>
+    <string name="server_replaces">Αν ο διακομιστής δεν έχει ακόμα ρουτίνα για το παιδί σου, παίρνει τη ρουτίνα και τα αστέρια αυτού του tablet. Αλλιώς τα δικά του αντικαθιστούν αυτά εδώ.</string>
+    <string name="server_connect">Σύνδεση</string>
+    <string name="server_connecting">Σύνδεση…</string>
+    <string name="server_connected">Συνδεδεμένο. Παιδί: %s</string>
+    <string name="server_connected_hint">Η ρουτίνα, οι ελεύθερες μέρες και τα αστέρια είναι στη σελίδα διαχείρισης. Οι αλλαγές έρχονται εδώ μόνες τους. Χωρίς τον διακομιστή συνεχίζει η τελευταία γνωστή ρουτίνα.</string>
+    <string name="server_last_contact">Τελευταία επαφή: %s</string>
+    <string name="server_disconnect">Αποσύνδεση</string>
+    <string name="server_disconnect_hint">Η ρουτίνα μένει σε αυτό το tablet και μπορεί πάλι να αλλάξει εδώ.</string>
+    <string name="server_bad_address">Η διεύθυνση δεν είναι έγκυρη. Πρέπει να αρχίζει με https.</string>
+    <string name="server_offline">Ο διακομιστής δεν απαντά. Έλεγξε τη διεύθυνση και το Wi-Fi.</string>
+    <string name="server_not_there">Σε αυτή τη διεύθυνση απαντά κάτι άλλο, όχι ο διακομιστής MorningRoutine.</string>
+    <string name="server_wrong_code">Ο κωδικός είναι λάθος ή έληξε. Πάρε νέο από τη σελίδα διαχείρισης.</string>
+    <string name="server_too_many_tries">Πάρα πολλές προσπάθειες. Περίμενε λίγα λεπτά.</string>
+    <string name="server_removed">Αυτό το tablet αφαιρέθηκε στη σελίδα διαχείρισης και οι αλλαγές δεν φτάνουν πια. Αποσύνδεσέ το εδώ και σύνδεσέ το ξανά.</string>
+    <string name="server_failed">Ο διακομιστής και αυτή η έκδοση της εφαρμογής δεν συνεννοούνται. Ενημέρωσε την εφαρμογή και τον διακομιστή.</string>
 </resources>

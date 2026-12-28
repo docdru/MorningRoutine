@@ -53,6 +53,7 @@ class StateOut(BaseModel):
     version: int
     routine: Routine
     stars: StarsOut
+    finished_today: bool  # on this or another device
     revision: str  # for the next /wait
 
 
@@ -146,15 +147,18 @@ def state(me: Me, conn: Conn, today: Today) -> StateOut:
         version=child.version,
         routine=Routine.model_validate(child.routine),
         stars=_count(conn, me.child_id),
+        finished_today=stars.finished(conn, me.child_id, today),
         revision=_revision(conn, me.child_id, today),
     )
 
 
 def _revision(conn: Connection, child_id: int, today: date) -> str:
-    """Changes with everything a watch or tablet has to know: routine, stars, and the day."""
+    """Changes with everything a watch or tablet has to know: routine, stars, the day, and
+    whether its morning is over."""
     child = load(conn, child_id)
     s = stars.count(conn, child)
-    return f"{today}.{child.version}.{s.stars}.{s.streak}"
+    over = int(stars.finished(conn, child_id, today))
+    return f"{today}.{child.version}.{s.stars}.{s.streak}.{over}"
 
 
 @router.get("/wait")

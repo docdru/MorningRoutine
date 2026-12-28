@@ -4,6 +4,7 @@ import app.morningroutine.sound.VolumeMemory
 import android.content.Context
 import android.media.AudioManager
 import app.morningroutine.data.DayPlan
+import app.morningroutine.data.FinishedMorning
 import app.morningroutine.data.PlannedStep
 import app.morningroutine.data.Planner
 import app.morningroutine.data.Question
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 enum class Phase { WAKE, RUN, ASK, LATE, STAR, DONE }
@@ -341,6 +343,14 @@ class RoutineEngine(
         speak { say(stepId, Kinds.NOTYET, chime = false) }
     }
 
+    /** The way out of the door was tapped on the watch on [day]: no second tap here. */
+    fun finishedElsewhere(day: LocalDate) {
+        val s = _ui.value
+        if (demo || s.plan?.date != day || s.phase == Phase.STAR || s.phase == Phase.DONE) return
+        RoutineControl.markFinished(ctx, day)
+        end()
+    }
+
     /** Out the door. A star if it happened before leave time. */
     fun finish() {
         val s = _ui.value
@@ -368,6 +378,10 @@ class RoutineEngine(
             }
         } else if (!demo) {
             store.updateRewards { it.copy(lastRoutineDate = p.date.toString(), streak = 0) }
+        }
+        if (!demo) {
+            val at = clock()
+            ServerSync.get(ctx).report(FinishedMorning(p.date.toString(), onTime, at.hour * 60 + at.minute))
         }
         val stars = if (demo && onTime) store.rewards.value.stars + 1 else store.rewards.value.stars
         val goal = settings.starGoal.coerceAtLeast(1)

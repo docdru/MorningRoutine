@@ -2,6 +2,7 @@ package app.morningroutine.web
 
 import android.content.Context
 import android.net.ConnectivityManager
+import app.morningroutine.ServerSync
 import app.morningroutine.data.Planner
 import app.morningroutine.data.Settings
 import app.morningroutine.data.Store
@@ -37,7 +38,8 @@ object WebServer {
 
     @Synchronized
     fun apply(ctx: Context, s: Settings) {
-        val want = s.webServerEnabled
+        // With the server connected, its admin page has the settings; a change here would be lost.
+        val want = s.webServerEnabled && ServerSync.get(ctx).link.value == null
         if (want && (server == null || port != s.webServerPort)) {
             stop()
             start(ctx.applicationContext, s.webServerPort)

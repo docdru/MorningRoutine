@@ -27,6 +27,8 @@ class App : Application() {
         }
         Alarms.scheduleNext(this)
         WebServer.apply(this, store.settings.value)
+        ServerSync.scheduleTick(this)
+        ServerSync.get(this).syncSoon()
     }
 
     fun applyUiLanguage(tag: String) {

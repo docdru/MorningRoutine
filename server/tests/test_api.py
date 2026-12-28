@@ -265,3 +265,19 @@ def test_waiting_for_a_change(admin: TestClient, child: str, clock: FixedClock) 
     clock.advance(days=1)  # a new day brings a new plan
     r = admin.get("/api/device/wait", params={"revision": new}, headers=device)
     assert r.json()["revision"] != new
+
+
+def test_the_tablet_hears_that_the_watch_is_out_of_the_door(
+    admin: TestClient, child: str, clock: FixedClock
+) -> None:
+    device = pair(admin, child)
+    before = admin.get("/api/device/state", headers=device).json()
+    assert before["finished_today"] is False
+    # Too late for a star, so nothing else changes.
+    _sync(admin, device, _result(clock.now().date(), star=False))
+    after = admin.get("/api/device/state", headers=device).json()
+    assert after["finished_today"] is True
+    assert after["stars"] == before["stars"]
+    assert after["revision"] != before["revision"]
+    clock.advance(days=1)
+    assert admin.get("/api/device/state", headers=device).json()["finished_today"] is False
