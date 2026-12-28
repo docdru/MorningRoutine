@@ -12,3 +12,11 @@ keystore.properties
 tools/voicegen/.env
 tools/voicegen/out/
 __pycache__/
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+server/data/
+node_modules/
+admin/dist/
+deploy/.env
