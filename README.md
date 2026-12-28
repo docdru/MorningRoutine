@@ -54,7 +54,10 @@ routines, days off and one star count, for this app and for a smartwatch
 Connect the tablet under **Settings → Server** with the address of the admin page and a code from there. A new
 child on the server takes over the tablet's routine and stars. After that:
 
-- Routine, days off and stars are only on the admin page. PIN, volume, permissions and tests stay on the tablet.
+- Routine, days off and stars are only on the admin page, and so are the wake scene, the languages of the voice
+  and how often a question is repeated. PIN, volume, menu language, permissions and tests stay on the tablet.
+- The tablet's own settings page for the browser is off while it is connected.
+- The server gets the tablet's model name, so the admin page can show which device is connected.
 - Changes arrive within seconds while the app is open, otherwise at most every half hour.
 - The tablet keeps a copy, and the alarm only uses that. If nothing has arrived for two days, the home screen
   shows ⚠️.
