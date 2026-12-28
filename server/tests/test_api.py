@@ -114,6 +114,7 @@ def test_pairing_codes_cant_be_guessed(client: TestClient) -> None:
 
 
 def test_one_star_for_watch_and_tablet(admin: TestClient, child: str, clock: FixedClock) -> None:
+    clock.advance(hours=13)  # Monday morning
     tablet, bridge = pair(admin, child), pair(admin, child)
     clock.set(datetime(2027, 1, 13, 9, 0, tzinfo=ZURICH))
     monday, tuesday, wednesday = (date(2027, 1, d) for d in (11, 12, 13))
@@ -281,3 +282,98 @@ def test_the_tablet_hears_that_the_watch_is_out_of_the_door(
     assert after["revision"] != before["revision"]
     clock.advance(days=1)
     assert admin.get("/api/device/state", headers=device).json()["finished_today"] is False
+
+
+def test_a_tap_counts_on_both(admin: TestClient, child: str, clock: FixedClock) -> None:
+    clock.advance(hours=13)  # Monday morning
+    tablet, bridge = pair(admin, child), pair(admin, child)
+    today = clock.now().astimezone(ZURICH).date()
+    plan_id = _sync(admin, bridge)["plan_id"]
+    days = (today - date(1970, 1, 1)).days
+
+    def progress(**more: object) -> dict[str, int]:
+        body = {"plan_id": plan_id, "date": days} | more
+        r = admin.post("/api/device/watch/progress", json=body, headers=bridge)
+        assert r.status_code == 200, r.text
+        out: dict[str, int] = r.json()
+        return out
+
+    def state() -> dict[str, object]:
+        out: dict[str, object] = admin.get("/api/device/state", headers=tablet).json()
+        return out
+
+    steps = [s["id"] for s in state()["routine"]["steps"] if not s["weekdays"]]  # type: ignore[index]
+    before = state()
+    assert before["done_today"] == [] and before["watch_asks"] == []
+
+    # Watch to tablet: the first step and the first question
+    assert progress(done=1 | 1 << 12)["done"] == 1 | 1 << 12
+    now = state()
+    assert now["done_today"] == [steps[0], "q:dressed:underwear"]
+    assert set(steps) < set(now["watch_asks"])  # type: ignore[call-overload]
+    assert now["taps"] != before["taps"]
+    assert now["revision"] == before["revision"]  # no reason to send the plan again
+
+    # Tablet to watch
+    body = {"date": str(today), "done": [steps[1], steps[0]]}
+    assert admin.post("/api/device/taps", json=body, headers=tablet).status_code == 200
+    r = progress(done=1 | 1 << 12)
+    assert r["done"] == 0b11 | 1 << 12
+    assert state()["taps"] == r["taps"]
+
+    # An old plan's bits mean other steps
+    assert progress(done=0b1000, plan_id=1)["done"] == 0b1000
+    assert len(state()["done_today"]) == 3  # type: ignore[arg-type]
+
+    # Out of the door on the tablet
+    morning = [{"date": str(today), "star": True, "finished_at": 460}]
+    admin.post("/api/device/mornings", json=morning, headers=tablet)
+    assert progress()["done"] >> (len(steps) - 1) & 1
+
+    clock.advance(days=1)
+    assert state()["done_today"] == []
+
+
+def test_only_one_device_asks(admin: TestClient, child: str, clock: FixedClock) -> None:
+    clock.advance(hours=13)  # Monday morning
+    device = pair(admin, child)
+    plan_id = _sync(admin, device)["plan_id"]
+    days = (clock.now().astimezone(ZURICH).date() - date(1970, 1, 1)).days
+
+    def progress(**more: object) -> bool:
+        body = {"plan_id": plan_id, "date": days} | more
+        admin.post("/api/device/watch/progress", json=body, headers=device)
+        return asks()
+
+    def asks() -> bool:
+        return bool(admin.get("/api/device/state", headers=device).json()["watch_asks"])
+
+    assert progress()
+    assert not progress(connected=False)
+    assert not progress(charging=True)
+    assert not progress(date=0)  # no routine runs there
+    assert progress()
+    clock.advance(seconds=80)  # nothing heard: out of reach, or the phone is off
+    assert not asks()
+    # Nobody answers the watch: the tablet asks too
+    assert progress(asking=0)
+    clock.advance(seconds=60)
+    assert progress(asking=0)
+    clock.advance(seconds=40)
+    assert not progress(asking=0)
+    assert progress(asking=1)
+
+
+def test_a_tap_ends_the_waiting(admin: TestClient, child: str, clock: FixedClock) -> None:
+    device = pair(admin, child)
+    known = admin.get("/api/device/state", headers=device).json()
+    params = {"revision": known["revision"], "taps": known["taps"]}
+    today = clock.now().astimezone(ZURICH).date()
+    with ThreadPoolExecutor(1) as pool:
+        waiting = pool.submit(admin.get, "/api/device/wait", params=params, headers=device)
+        with pytest.raises(TimeoutError):
+            waiting.result(timeout=0.5)
+        body = {"date": str(today), "done": ["teeth"]}
+        admin.post("/api/device/taps", json=body, headers=device)
+        got = waiting.result(timeout=5).json()
+    assert got["revision"] == known["revision"] and got["taps"] != known["taps"]

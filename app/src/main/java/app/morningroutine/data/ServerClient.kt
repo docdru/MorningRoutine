@@ -50,9 +50,21 @@ data class ServerState(
     val stars: ServerStars,
     /** The child is out of the door, here or on the watch. */
     @SerialName("finished_today") val finishedToday: Boolean = false,
+    /** Steps and questions tapped this morning, here or on the watch, named as in the RoutineEngine. */
+    @SerialName("done_today") val doneToday: Set<String> = emptySet(),
+    /** Steps and questions that the watch asks about, so the tablet doesn't. */
+    @SerialName("watch_asks") val watchAsks: Set<String> = emptySet(),
     /** For [ServerClient.wait]. */
     val revision: String,
-)
+    /** For [ServerClient.wait]: stands for the three above. */
+    val taps: String,
+) {
+    val known get() = Known(revision, taps)
+}
+
+/** What the tablet knows, for [ServerClient.wait]. */
+@Serializable
+data class Known(val revision: String, val taps: String)
 
 /** A morning that is over: the child tapped the way out of the door. */
 @Serializable
@@ -71,7 +83,7 @@ private data class Rewards(val stars: Int, val streak: Int, val best: Int, val h
 private data class Handover(val routine: JsonObject, val rewards: Rewards)
 
 @Serializable
-private data class Revision(val revision: String)
+private data class Taps(val date: String, val done: Set<String>)
 
 /**
  * The MorningRoutine server (server/src/morningserver/routes/device.py), as the tablet uses it. The calls block.
@@ -94,15 +106,21 @@ class ServerClient(private val address: String, private val token: String = "") 
         request("POST", "/mornings", json.encodeToString(mornings), SHORT)
     }
 
+    /** What was tapped here on [date], in any order and as often as you like. */
+    fun taps(date: String, done: Set<String>): ServerState =
+        call("POST", "/taps", json.encodeToString(Taps(date, done)))
+
     /** The routine and stars this tablet had so far. Only for a child that is new on the server. */
     fun handOver(settings: Settings, rewards: RewardState) {
         val r = Rewards(rewards.stars, rewards.streak, rewards.bestStreak, rewards.history)
         request("POST", "/handover", json.encodeToString(Handover(settings.routineJson(), r)), SHORT)
     }
 
-    /** Returns when something changed since [revision], or after about 50 seconds. */
-    fun wait(revision: String): String =
-        call<Revision>("GET", "/wait?revision=" + URLEncoder.encode(revision, "UTF-8"), null, LONG).revision
+    /** Returns when something changed since [known], or after about 50 seconds. */
+    fun wait(known: Known): Known =
+        call("GET", "/wait?revision=${encoded(known.revision)}&taps=${encoded(known.taps)}", null, LONG)
+
+    private fun encoded(text: String) = URLEncoder.encode(text, "UTF-8")
 
     private inline fun <reified T> call(method: String, path: String, body: String?, timeout: Int = SHORT): T {
         val answer = request(method, path, body, timeout)

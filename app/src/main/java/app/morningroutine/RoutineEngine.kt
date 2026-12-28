@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Duration
-import java.time.LocalDate
 import java.time.LocalDateTime
 
 enum class Phase { WAKE, RUN, ASK, LATE, STAR, DONE }
@@ -101,6 +100,8 @@ class RoutineEngine(
     private var wakeJob: Job? = null
     private var tickJob: Job? = null
     private var finishedAt: LocalDateTime? = null
+    /** Steps and questions that the watch asks about. */
+    private var watchAsks = emptySet<String>()
     var onFinished: (() -> Unit)? = null
 
     fun start() {
@@ -239,10 +240,11 @@ class RoutineEngine(
             }
         }
 
-        // Check-back questions (for any step not yet done, the current one first).
+        // Check-back questions (for any step not yet done, the current one first). While the watch asks,
+        // they stay due here, in case it gets out of reach.
         if (next.phase != Phase.ASK) {
             val due = nextAsk.entries
-                .filter { (key, t) -> key !in next.done && !now.isBefore(t) }
+                .filter { (key, t) -> key !in next.done && key !in watchAsks && !now.isBefore(t) }
                 .minByOrNull { it.value }?.key
             if (due != null) {
                 nextAsk.remove(due)
@@ -328,6 +330,7 @@ class RoutineEngine(
             finish()
             return
         }
+        if (!demo) s.plan?.let { ServerSync.get(ctx).tapped(it.date, stepId) }
         speak { say(stepId, Kinds.WELLDONE, chime = false) }
     }
 
@@ -343,12 +346,28 @@ class RoutineEngine(
         speak { say(stepId, Kinds.NOTYET, chime = false) }
     }
 
-    /** The way out of the door was tapped on the watch on [day]: no second tap here. */
-    fun finishedElsewhere(day: LocalDate) {
+    /** What was tapped on the watch needs no second tap here. Null = nothing is known (any more). */
+    fun sharedMorning(m: Morning?) {
         val s = _ui.value
-        if (demo || s.plan?.date != day || s.phase == Phase.STAR || s.phase == Phase.DONE) return
-        RoutineControl.markFinished(ctx, day)
-        end()
+        if (demo) return
+        if (m == null || s.plan?.date != m.day) {
+            watchAsks = emptySet()
+            return
+        }
+        watchAsks = m.watchAsks
+        if (s.phase == Phase.STAR || s.phase == Phase.DONE) return
+        if (m.finished) {
+            RoutineControl.markFinished(ctx, m.day)
+            end()
+            return
+        }
+        // The door ends the morning, see above. It is never just a step that is done.
+        val new = m.done - s.done - "door"
+        if (new.isEmpty()) return
+        if (s.phase == Phase.ASK && s.askStepId in new) {
+            stopSpeech()
+            _ui.value = s.copy(done = s.done + new, phase = if (s.secondsLeft <= 0) Phase.LATE else Phase.RUN, askStepId = null)
+        } else _ui.value = s.copy(done = s.done + new)
     }
 
     /** Out the door. A star if it happened before leave time. */

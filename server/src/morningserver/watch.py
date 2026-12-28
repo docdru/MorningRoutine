@@ -16,6 +16,8 @@ from morningserver.routine import (
     MAX_STEPS_A_DAY,
     SLICE_COLORS,
     DayPlan,
+    PlannedQuestion,
+    PlannedStep,
     Routine,
     plan,
 )
@@ -62,9 +64,16 @@ def _nearest(argb: str) -> int:
     )
 
 
+def steps_of(p: DayPlan) -> list[PlannedStep]:
+    return p.steps[-MAX_STEPS_A_DAY:]
+
+
+def questions_of(p: DayPlan) -> list[PlannedQuestion]:
+    return p.questions[:MAX_QUESTIONS_A_DAY]
+
+
 def _entry(p: DayPlan) -> bytes:
-    steps = p.steps[-MAX_STEPS_A_DAY:]
-    questions = p.questions[:MAX_QUESTIONS_A_DAY]
+    steps, questions = steps_of(p), questions_of(p)
     head = ENTRY.pack((p.day - EPOCH).days, p.wake, p.leave, len(steps), len(questions))
     return (
         head

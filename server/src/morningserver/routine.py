@@ -150,6 +150,7 @@ class PlannedStep:
 class PlannedQuestion:
     question: Question
     at: int
+    name: str  # as the tablet's questionKey()
 
 
 @dataclass(frozen=True)
@@ -210,7 +211,7 @@ def plan(day: date, r: Routine, ignore_off: bool = False) -> DayPlan | None:
     ]
     steps = _slices(active, wake, leave)
     questions = [
-        PlannedQuestion(q, max(wake, leave - q.minutes_before))
+        PlannedQuestion(q, max(wake, leave - q.minutes_before), f"q:routine:{q.id}")
         for q in r.questions
         if q.enabled and (not q.weekdays or weekday in q.weekdays)
     ]
@@ -220,7 +221,7 @@ def plan(day: date, r: Routine, ignore_off: bool = False) -> DayPlan | None:
                 if q.enabled:
                     # Inside its step, so that it comes before the next one starts.
                     at = min(s.start + q.at_minute, max(s.start, s.end - 1))
-                    questions.append(PlannedQuestion(q, at))
+                    questions.append(PlannedQuestion(q, at, f"q:{s.step.id}:{q.id}"))
     questions.sort(key=lambda q: q.at)
     return DayPlan(day, wake, leave, steps, questions)
 
