@@ -11,3 +11,21 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  - package-ecosystem: uv
+    directory: /server
+    schedule:
+      interval: monthly
+    groups:
+      server:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /admin
+    schedule:
+      interval: monthly
+    groups:
+      admin:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly

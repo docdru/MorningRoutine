@@ -45,6 +45,13 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
 - **First-run setup** walks through every permission the alarm needs, including Samsung's battery settings,
   and has a test alarm.
 
+## Server (in progress)
+
+`server/` and `admin/` are a self-hosted server with a settings page for the browser: several children, their
+routines, days off and one star count, for this app and for a smartwatch
+([focuspinetime](https://github.com/docdru/focuspinetime)). Installation: [deploy/](deploy/README.md). The
+tablet app doesn't use it yet.
+
 ## Install
 
 1. Download the newest APK from the [latest release](../../releases/tag/latest) (or from the build's
