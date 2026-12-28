@@ -24,6 +24,8 @@ Guidance for AI agents working on or reviewing this repository. Feature overview
 | Audio generation | `tools/voicegen/` | `python3 tools/voicegen/generate.py --help` |
 | LAN settings page | `app/src/main/assets/web/index.html` | |
 | Server (FastAPI, SQLite) | `server/` | `uv sync && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest` |
+| Admin page (React, Vite) | `admin/` | `pnpm install && pnpm lint && pnpm test && pnpm build` |
+| Server installation | `Dockerfile`, `deploy/` | |
 | AI review (shared action `docdru/ai-review`) | `.github/ai-review.toml` | read from `main` |
 
 ## Review guidelines

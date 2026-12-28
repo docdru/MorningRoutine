@@ -1,0 +1,14 @@
+# Installed to /opt/morningroutine/docker-compose.yml by deploy/install.sh.
+# Only published on localhost; the host's nginx is the public entry point (nginx/).
+services:
+  morningroutine:
+    image: ${MR_IMAGE:-ghcr.io/docdru/morningroutine-server}:${MR_TAG:-latest}
+    container_name: morningroutine
+    restart: unless-stopped
+    env_file: .env
+    user: "${MR_UID:-10001}:${MR_GID:-10001}"
+    mem_limit: ${MR_MEM_LIMIT:-512m}
+    ports:
+      - "127.0.0.1:${MR_PORT:-8081}:8080"
+    volumes:
+      - ./data:/data

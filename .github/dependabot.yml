@@ -18,3 +18,14 @@ updates:
     groups:
       server:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /admin
+    schedule:
+      interval: monthly
+    groups:
+      admin:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
