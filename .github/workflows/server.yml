@@ -1,0 +1,31 @@
+name: server
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["server/**", .github/workflows/server.yml]
+  pull_request:
+    paths: ["server/**", .github/workflows/server.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest

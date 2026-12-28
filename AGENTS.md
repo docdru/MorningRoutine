@@ -23,6 +23,7 @@ Guidance for AI agents working on or reviewing this repository. Feature overview
 | Sentence library | `app/src/main/assets/voice/lines.json` | |
 | Audio generation | `tools/voicegen/` | `python3 tools/voicegen/generate.py --help` |
 | LAN settings page | `app/src/main/assets/web/index.html` | |
+| Server (FastAPI, SQLite) | `server/` | `uv sync && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest` |
 | AI review (shared action `docdru/ai-review`) | `.github/ai-review.toml` | read from `main` |
 
 ## Review guidelines
@@ -35,7 +36,9 @@ Always check:
 1. **The alarm must never fail silently.** Exact alarm via `setAlarmClock`, full-screen intent, rescheduling
    after boot, app update, time and time zone changes, and after every settings change.
 2. **Day decisions** in `Planner`: skip > turn-on-once > weekday off > public holiday > school holiday.
-   Steps are relative to leave time. New rules need a `PlannerTest` case.
+   Steps are relative to leave time. New rules need a `PlannerTest` case. The server has the same rules in
+   `server/src/morningserver/routine.py`, with the field names of `Settings.kt`: change both, with a test
+   on both sides.
 3. **Volume** set for the routine is always restored afterwards.
 4. **LAN web server:** every `/api/` call needs the PIN; wrong PINs are rate limited; the PIN can't be
    changed over the network and is never sent back by the API; only private/link-local addresses are answered.
@@ -45,3 +48,7 @@ Always check:
 7. **Landscape only:** both activities use `sensorLandscape`; the manifest opts out of Android 16's
    large-screen orientation override (`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`). That opt-out stops
    working at targetSdk 37, so raising targetSdk needs a portrait layout first.
+8. **Server:** every `/api/admin/` route needs a session, and changes the CSRF header; every `/api/device/`
+   route but `pair` needs a device token and only reaches that device's child. Tokens are stored hashed.
+   No names, addresses or tokens in logs. Schema changes come with an Alembic migration.
+9. **Stars:** one per child and morning at most, no matter how often or by which device it is reported.

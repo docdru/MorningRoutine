@@ -1,0 +1,6 @@
+{
+  "planId": 1,
+  "options": {"reminders": "even", "sceneMinutes": 0, "repeatMinutes": 5, "maxRepeats": 0, "lateMinutes": 5, "starGoal": 10, "treat": "icecream"},
+  "entries": [
+  ]
+}
