@@ -80,6 +80,7 @@ import app.morningroutine.data.LIBRARY_QUESTIONS
 import app.morningroutine.data.SLICE_COLORS
 import app.morningroutine.data.colorArgb
 import app.morningroutine.data.Store
+import app.morningroutine.data.leaveOnce
 import app.morningroutine.data.hhmm
 import app.morningroutine.sound.Tones
 import app.morningroutine.voice.Kinds
@@ -404,7 +405,7 @@ private fun CalendarTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
                 val base = s.week[tomorrow.dayOfWeek.value]
                 OutlinedButton(onClick = {
                     android.app.TimePickerDialog(ctx, { _, h, m ->
-                        setOneOff(tomorrow, OneOff(tomorrow.toString(), "leave", wake = base?.wake, leave = h * 60 + m))
+                        update { it.leaveOnce(tomorrow, h * 60 + m) }
                     }, (base?.leave ?: 470) / 60, (base?.leave ?: 470) % 60, true).show()
                 }) { Text(stringResource(R.string.leave_once)) }
             } else if (r != OffReason.SKIPPED) {
@@ -448,7 +449,7 @@ private fun CalendarTab(s: Settings, update: ((Settings) -> Settings) -> Unit) {
                 pickDate(ctx) { d ->
                     val base = s.week[d.dayOfWeek.value]
                     android.app.TimePickerDialog(ctx, { _, h, m ->
-                        setOneOff(d, OneOff(d.toString(), "leave", wake = base?.wake, leave = h * 60 + m))
+                        update { it.leaveOnce(d, h * 60 + m) }
                     }, (base?.leave ?: 470) / 60, (base?.leave ?: 470) % 60, true).show()
                 }
             }) { Text("+ " + stringResource(R.string.leave_once)) }

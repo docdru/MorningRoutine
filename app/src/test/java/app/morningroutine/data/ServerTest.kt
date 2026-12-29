@@ -91,6 +91,8 @@ class ServerTest {
         assertEquals(ServerException.Reason.REMOVED, reason(401, """{"reason":"device_unknown","params":{}}"""))
         assertEquals(ServerException.Reason.WRONG_CODE, reason(401, """{"reason":"wrong_code","params":{}}"""))
         assertEquals(ServerException.Reason.TOO_MANY_TRIES, reason(429, "{}"))
+        assertEquals(ServerException.Reason.TOO_MANY_STEPS, reason(422, """{"reason":"too_many_steps","params":{}}"""))
+        assertEquals(ServerException.Reason.TOO_MANY_QUESTIONS, reason(422, """{"reason":"too_many_questions","params":{}}"""))
         assertEquals(ServerException.Reason.FAILED, reason(422, """{"reason":"invalid","params":{}}"""))
         assertEquals(ServerException.Reason.OFFLINE, reason(502, "<html>"))
         assertEquals(ServerException.Reason.NOT_THE_SERVER, reason(200, "<html>"))

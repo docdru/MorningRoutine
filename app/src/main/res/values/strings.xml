@@ -207,5 +207,7 @@
     <string name="server_wrong_code">The code is wrong or too old. Get a new one on the admin page.</string>
     <string name="server_too_many_tries">Too many tries. Wait a few minutes.</string>
     <string name="server_removed">This tablet was removed on the admin page, so changes no longer arrive. Disconnect it here and connect it again.</string>
+    <string name="server_too_many_steps">The server takes at most 12 steps a day. Switch some off here, then connect again.</string>
+    <string name="server_too_many_questions">The server takes at most 8 questions a day. Switch some off here, then connect again.</string>
     <string name="server_failed">The server and this app version don\'t understand each other. Update the app and the server.</string>
 </resources>

@@ -24,6 +24,10 @@ class ServerException(val reason: Reason) : Exception(reason.name) {
 
         /** The access was removed on the admin page. */
         REMOVED,
+
+        /** More steps or questions on a day than the watch can show, so the server refuses it. */
+        TOO_MANY_STEPS,
+        TOO_MANY_QUESTIONS,
         FAILED,
     }
 }
@@ -142,6 +146,8 @@ class ServerClient(private val address: String, private val token: String = "") 
     private fun reason(status: Int, answer: String) = when {
         "\"wrong_code\"" in answer -> ServerException.Reason.WRONG_CODE
         "\"device_unknown\"" in answer -> ServerException.Reason.REMOVED
+        "\"too_many_steps\"" in answer -> ServerException.Reason.TOO_MANY_STEPS
+        "\"too_many_questions\"" in answer -> ServerException.Reason.TOO_MANY_QUESTIONS
         status == 429 -> ServerException.Reason.TOO_MANY_TRIES
         status in 502..504 -> ServerException.Reason.OFFLINE // the proxy is there, the server isn't
         "\"reason\"" in answer -> ServerException.Reason.FAILED

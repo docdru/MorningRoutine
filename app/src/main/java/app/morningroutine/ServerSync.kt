@@ -9,7 +9,9 @@ import android.content.Intent
 import android.os.Build
 import android.util.AtomicFile
 import android.util.Log
+import app.morningroutine.alarm.Alarms
 import app.morningroutine.data.FinishedMorning
+import app.morningroutine.data.Planner
 import app.morningroutine.data.ServerClient
 import app.morningroutine.data.ServerException
 import app.morningroutine.data.ServerException.Reason
@@ -35,6 +37,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** This tablet's connection to the server. In a file of its own: the token is not a setting. */
 @Serializable
@@ -164,9 +167,15 @@ class ServerSync private constructor(private val ctx: Context) {
 
     private fun apply(state: ServerState) {
         val store = Store.get(ctx)
-        val next = store.settings.value.withRoutine(state.routine)
+        val old = store.settings.value
         // Only on a change: it plans the alarm anew.
-        if (next != store.settings.value) store.update { it.withRoutine(state.routine) }
+        if (old.withRoutine(state.routine) != old) {
+            store.update { it.withRoutine(state.routine) }
+            // Heard of an earlier wake time only after it: better late than no alarm at all today.
+            if (Planner.wakeMissedByChange(LocalDateTime.now(), old, store.settings.value) &&
+                old.setupDone && !state.finishedToday && !RoutineControl.stoppedToday(ctx) && !RoutineControl.isRunning
+            ) Alarms.fire(ctx, test = false)
+        }
         synchronized(this) {
             // A morning that ended during the request is not in the server's count yet.
             if (_link.value?.mornings.isNullOrEmpty()) store.updateRewards { it.withStars(state.stars) }

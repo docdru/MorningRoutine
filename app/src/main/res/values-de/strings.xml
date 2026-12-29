@@ -207,5 +207,7 @@
     <string name="server_wrong_code">Der Code ist falsch oder zu alt. Hole auf der Admin-Seite einen neuen.</string>
     <string name="server_too_many_tries">Zu viele Versuche. Warte ein paar Minuten.</string>
     <string name="server_removed">Dieses Tablet wurde auf der Admin-Seite entfernt, darum kommen keine Änderungen mehr an. Trenne es hier und verbinde es neu.</string>
+    <string name="server_too_many_steps">Der Server nimmt höchstens 12 Schritte pro Tag. Schalte hier einige aus und verbinde dann nochmals.</string>
+    <string name="server_too_many_questions">Der Server nimmt höchstens 8 Fragen pro Tag. Schalte hier einige aus und verbinde dann nochmals.</string>
     <string name="server_failed">Der Server und diese App-Version verstehen sich nicht. Aktualisiere App und Server.</string>
 </resources>
