@@ -61,6 +61,7 @@ child on the server takes over the tablet's routine and stars. After that:
 - Changes arrive within seconds while the app is open, otherwise at most every half hour.
 - The tablet keeps a copy, and the alarm only uses that. If nothing has arrived for two days, the home screen
   shows ⚠️.
+- If the tablet hears of an earlier wake time only after that time, the routine starts at once.
 - A morning that ends on the watch ends on the tablet too, and gives one star.
 - More routines, such as the evening, and checklists, such as packing the school bag, are set up on the admin
   page and appear only on the watch. Each one that is done in time earns a star.

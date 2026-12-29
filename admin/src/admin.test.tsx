@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Child, Extra, Routine } from "./api";
+import { leaveOnce } from "./CalendarTab";
 import { startOf } from "./ExtraTab";
 import { clockText, texts } from "./i18n";
 import { glyph, iconName, LIBRARY_QUESTIONS, LIBRARY_STEPS, STEP_ICONS, TREATS } from "./icons";
@@ -27,6 +28,12 @@ test("small helpers", () => {
   expect(clockText(425)).toBe("07:05");
   expect(reminderFractions(3, "log")).toEqual([0.5, 0.75, 0.875]);
   expect(reminderFractions(1, "even")).toEqual([0.5]);
+});
+
+test("another leave time keeps a day on that was turned on once", () => {
+  const on = { date: "2027-01-09", kind: "on" as const, wake: 480, leave: 540 };
+  expect(leaveOnce([on], "2027-01-09", 550)).toEqual({ kind: "on", wake: 480, leave: 550 });
+  expect(leaveOnce([on], "2027-01-11", 460)).toEqual({ kind: "leave", wake: null, leave: 460 });
 });
 
 test("the watch shows only what is left of the routine", () => {

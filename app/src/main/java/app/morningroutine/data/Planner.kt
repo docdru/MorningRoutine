@@ -136,6 +136,18 @@ object Planner {
         return if (!now.isBefore(p.wake) && now.isBefore(end)) p else null
     }
 
+    /**
+     * The settings changed from [old] to [new] at [now], and that moved today's wake time into the
+     * past: its alarm is gone and the next one is for another day, so the routine has to start now.
+     * Not after leave time: turning a weekday on later that day doesn't ring any more.
+     */
+    fun wakeMissedByChange(now: LocalDateTime, old: Settings, new: Settings): Boolean {
+        val before = plan(now.toLocalDate(), old)
+        if (before != null && !before.wake.isAfter(now)) return false // it rang at the old time
+        val plan = current(now, new) ?: return false
+        return now.isBefore(plan.leave)
+    }
+
     // ---- Public holidays (Kanton Zürich) -------------------------------------------------
 
     fun publicHolidayName(date: LocalDate): String? {

@@ -97,6 +97,8 @@ private fun reasonText(reason: Reason): String = stringResource(
         Reason.WRONG_CODE -> R.string.server_wrong_code
         Reason.TOO_MANY_TRIES -> R.string.server_too_many_tries
         Reason.REMOVED -> R.string.server_removed
+        Reason.TOO_MANY_STEPS -> R.string.server_too_many_steps
+        Reason.TOO_MANY_QUESTIONS -> R.string.server_too_many_questions
         Reason.FAILED -> R.string.server_failed
     },
 )

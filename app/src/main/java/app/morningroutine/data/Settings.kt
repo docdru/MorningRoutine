@@ -1,6 +1,7 @@
 package app.morningroutine.data
 
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 
 /** Times are stored as minutes after midnight, dates as ISO strings (yyyy-MM-dd). */
 @Serializable
@@ -170,6 +171,14 @@ fun Settings.migrated(): Settings {
         val next = (if (st.weekdays.isEmpty()) rest.firstOrNull { it.weekdays.isEmpty() } else rest.firstOrNull())?.minutesBefore ?: 0
         st.copy(minutes = (st.minutesBefore - next).coerceAtLeast(1))
     })
+}
+
+/** Another [leave] time on [date] only. A day that was turned on once has to stay on. */
+fun Settings.leaveOnce(date: LocalDate, leave: Int): Settings {
+    val iso = date.toString()
+    val on = oneOffs.firstOrNull { it.date == iso && it.kind == "on" }
+    val new = on?.copy(leave = leave) ?: OneOff(iso, "leave", wake = week[date.dayOfWeek.value]?.wake, leave = leave)
+    return copy(oneOffs = oneOffs.filter { it.date != iso } + new)
 }
 
 /** Icons the parent can choose from for a step. */
