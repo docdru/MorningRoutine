@@ -1,5 +1,6 @@
 package app.morningroutine.data
 
+import app.morningroutine.questionKey
 import com.sun.net.httpserver.HttpServer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -72,6 +73,11 @@ class ServerTest {
             start()
         }
         return ServerClient("http://127.0.0.1:${http!!.address.port}", "secret")
+    }
+
+    /** The server builds the same names, see routine.py and test_a_tap_counts_on_both there. */
+    @Test fun namesOfQuestions() {
+        assertEquals("q:dressed:underwear", questionKey("dressed", Question("underwear", "🩲")))
     }
 
     @Test fun requests() {
