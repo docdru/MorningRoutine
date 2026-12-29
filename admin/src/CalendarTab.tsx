@@ -5,6 +5,12 @@ import { Card, Check, TextField, TimeField } from "./ui";
 import type { Act, Edit } from "./useChild";
 import { offText } from "./WeekTab";
 
+/** Another leave time for one day. A day that was turned on once has to stay on. */
+export function leaveOnce(oneOffs: OneOff[], date: string, leave: number): Omit<OneOff, "date"> {
+  const on = oneOffs.find((o) => o.date === date && o.kind === "on");
+  return on ? { kind: "on", wake: on.wake, leave } : { kind: "leave", wake: null, leave };
+}
+
 export function CalendarTab(p: {
   child: Child;
   edit: Edit;
@@ -62,7 +68,7 @@ export function CalendarTab(p: {
                 <TimeField
                   label={t("leaveOnce")}
                   value={tomorrow.leave ?? 0}
-                  onSave={(leave) => set(tomorrow.date, { kind: "leave", wake: null, leave })}
+                  onSave={(leave) => set(tomorrow.date, leaveOnce(routine.oneOffs, tomorrow.date, leave))}
                 />
               </label>
             </>
