@@ -272,8 +272,16 @@ def sync_watch(body: WatchIn, me: Me, conn: Conn, clock: Now, today: Today) -> W
         results = watch.decode_results(base64.b64decode(body.results, validate=True))
     except (binascii.Error, ValueError, OverflowError) as e:
         raise ApiError(422, "bad_results") from e
+    routine = Routine.model_validate(load(conn, me.child_id).routine)
+    names = {x.span()[0]: x.name for x in routine.extras}
     for r in results:
-        stars.record(conn, me.child_id, today, "watch", r.day, r.star, r.finished, r.finished_at)
+        if r.morning:
+            stars.record(
+                conn, me.child_id, today, "watch", r.day, r.star, r.finished, r.finished_at
+            )
+        elif r.star:
+            name = names.get(r.start, "")
+            stars.record_extra(conn, me.child_id, today, r.day, r.start, name, r.finished_at)
     conn.execute(
         update(children)
         .where(children.c.id == me.child_id)

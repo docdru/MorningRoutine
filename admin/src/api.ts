@@ -104,6 +104,7 @@ export interface Child {
   streak: number;
   best: number;
   mornings: { date: string; star: boolean; finished_at: number | null; source: string }[];
+  extra_stars: { date: string; name: string; start: number; finished_at: number | null }[];
   devices: Device[];
   watch_seen_at: string | null;
   watch_current: boolean;

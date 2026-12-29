@@ -143,22 +143,23 @@ def plan_for(r: Routine, today: date) -> tuple[int, bytes]:
 @dataclass(frozen=True)
 class Result:
     day: date
+    start: int  # minutes after midnight
+    morning: bool
     star: bool
     finished: bool
     finished_at: int | None
 
 
 def decode_results(data: bytes) -> list[Result]:
-    """Only the mornings: the others earn no star."""
     if len(data) % RESULT.size:
         raise ValueError("results are cut off")
     out = []
-    for day, _wake, _steps, flags, _done, at in RESULT.iter_unpack(data):
-        if flags & 4:
-            continue
+    for day, wake, _steps, flags, _done, at in RESULT.iter_unpack(data):
         out.append(
             Result(
                 EPOCH + timedelta(days=day),
+                wake,
+                not flags & 4,
                 bool(flags & 1),
                 bool(flags & 2),
                 at if at < 1440 else None,

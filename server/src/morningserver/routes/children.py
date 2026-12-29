@@ -15,6 +15,7 @@ from morningserver.db import (
     begin_immediate,
     children,
     devices,
+    extra_stars,
     insert_id,
     mornings,
     pairing_codes,
@@ -86,6 +87,13 @@ class DayOut(BaseModel):
     questions: list[QuestionOut]
 
 
+class ExtraStarOut(BaseModel):
+    date: str
+    name: str
+    start: int
+    finished_at: int | None
+
+
 class MorningOut(BaseModel):
     date: str
     star: bool
@@ -111,6 +119,7 @@ class ChildOut(BaseModel):
     streak: int
     best: int
     mornings: list[MorningOut]
+    extra_stars: list[ExtraStarOut]
     devices: list[DeviceOut]
     watch_seen_at: datetime | None
     watch_current: bool  # the watch has the newest plan
@@ -173,6 +182,12 @@ def show(conn: Connection, child_id: int, today: date) -> ChildOut:
         .order_by(mornings.c.day.desc())
         .limit(14)
     )
+    extra = conn.execute(
+        select(extra_stars)
+        .where(extra_stars.c.child_id == child_id)
+        .order_by(extra_stars.c.day.desc(), extra_stars.c.start.desc())
+        .limit(14)
+    )
     paired = conn.execute(
         select(devices).where(devices.c.child_id == child_id).order_by(devices.c.id)
     )
@@ -188,6 +203,10 @@ def show(conn: Connection, child_id: int, today: date) -> ChildOut:
         mornings=[
             MorningOut(date=m.day, star=m.star, finished_at=m.finished_at, source=m.source)
             for m in last
+        ],
+        extra_stars=[
+            ExtraStarOut(date=x.day, name=x.name, start=x.start, finished_at=x.finished_at)
+            for x in extra
         ],
         devices=[
             DeviceOut(

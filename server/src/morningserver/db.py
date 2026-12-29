@@ -62,6 +62,19 @@ mornings = Table(
     UniqueConstraint("child_id", "day"),
 )
 
+# Stars for the other routines and the checklists, which only the watch has. One per day and start.
+extra_stars = Table(
+    "extra_stars",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("child_id", Integer, ForeignKey("children.id", ondelete="CASCADE"), nullable=False),
+    Column("day", String, nullable=False),  # yyyy-MM-dd
+    Column("start", Integer, nullable=False),  # minutes after midnight
+    Column("name", String, nullable=False),  # as it was called then
+    Column("finished_at", Integer),  # minutes after midnight
+    UniqueConstraint("child_id", "day", "start"),
+)
+
 # What was tapped this morning, one row per child, see taps.py.
 taps = Table(
     "taps",

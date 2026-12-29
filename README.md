@@ -63,7 +63,7 @@ child on the server takes over the tablet's routine and stars. After that:
   shows ⚠️.
 - A morning that ends on the watch ends on the tablet too, and gives one star.
 - More routines, such as the evening, and checklists, such as packing the school bag, are set up on the admin
-  page and appear only on the watch. They earn no stars.
+  page and appear only on the watch. Each one that is done in time earns a star.
 - Steps and questions that are tapped on the watch are done on the tablet, and the other way round, within
   seconds. While the watch is connected, only the watch asks "is it done?". When it gets out of reach, charges,
   or nobody answers it, the tablet asks as usual.

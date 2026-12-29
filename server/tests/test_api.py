@@ -142,6 +142,28 @@ def test_one_star_for_watch_and_tablet(admin: TestClient, child: str, clock: Fix
     assert c["best"] == 2
 
 
+def test_stars_for_other_routines(admin: TestClient, child: str, clock: FixedClock) -> None:
+    bridge = pair(admin, child)
+    state = admin.get(child).json()
+    bag = {"id": "a", "name": "Bag", "kind": "checklist", "start": 960, "end": 1080}
+    bag["steps"] = [{"id": "books", "icon": "📚"}]
+    body = {"version": state["version"], "routine": state["routine"] | {"extras": [bag]}}
+    assert admin.put(f"{child}/routine", json=body).status_code == 200
+    clock.set(datetime(2027, 1, 12, 20, 0, tzinfo=ZURICH))
+    n = (date(2027, 1, 12) - date(1970, 1, 1)).days
+    done = RESULT.pack(n, 960, 1, 7, 1, 990)
+    late = RESULT.pack(n, 1155, 3, 6, 7, 1175)
+    ahead = RESULT.pack(n + 1, 960, 1, 7, 1, 990)
+    for _ in range(2):  # results repeat
+        out = _sync(admin, bridge, _result(date(2027, 1, 12), False), done, late, ahead)
+        assert (out["stars"], out["streak"]) == (1, 0)
+    c = admin.get(child).json()
+    star = {"date": "2027-01-12", "name": "Bag", "start": 960, "finished_at": 990}
+    assert c["extra_stars"] == [star]
+    assert admin.delete(f"{child}/stars").json()["stars"] == 0
+    assert _sync(admin, bridge, done)["stars"] == 0
+
+
 def test_parent_changes_stars(admin: TestClient, child: str, clock: FixedClock) -> None:
     bridge = pair(admin, child)
     clock.set(datetime(2027, 1, 12, 9, 0, tzinfo=ZURICH))

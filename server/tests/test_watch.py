@@ -161,13 +161,14 @@ def test_results() -> None:
     data = RESULT.pack(day, 420, 6, 3, 63, 468) + RESULT.pack(day + 1, 420, 6, 0, 1, 0xFFFF)
     a, b = decode_results(data)
     assert (a.day, a.star, a.finished, a.finished_at) == (date(2027, 1, 11), True, True, 468)
+    assert a.morning and a.start == 420
     assert (b.day - a.day, b.star, b.finished, b.finished_at) == (
         timedelta(days=1),
         False,
         False,
         None,
     )
-    evening = RESULT.pack(day, 1150, 3, 6, 7, 1160)
-    assert decode_results(evening) == []
+    (evening,) = decode_results(RESULT.pack(day, 1150, 3, 7, 7, 1160))
+    assert (evening.morning, evening.start, evening.star) == (False, 1150, True)
     with pytest.raises(ValueError, match="cut off"):
         decode_results(data[:-1])
