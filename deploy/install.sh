@@ -43,5 +43,9 @@ cd "$PREFIX"
 if [[ "${MR_SKIP_PULL:-0}" != 1 ]]; then
     docker compose pull
 fi
-docker compose up -d
-echo "Starting. Check: curl -fsS http://127.0.0.1:${port:-8081}/healthz"
+echo "Starting, this takes up to a minute."
+if ! docker compose up -d --wait --wait-timeout 90; then
+    echo "The server doesn't answer. Its log: cd $PREFIX && docker compose logs --tail 50" >&2
+    exit 1
+fi
+echo "The server is running on 127.0.0.1:${port:-8081}."
