@@ -5,10 +5,12 @@ import pytest
 from morningserver.routine import (
     DateRange,
     DaySchedule,
+    Extra,
     OneOff,
     Question,
     Routine,
     Step,
+    day_plans,
     easter_sunday,
     off_reason,
     plan,
@@ -116,3 +118,32 @@ def test_reads_the_tablets_own_json() -> None:
     assert "pin" not in out
     assert out["week"] == {"1": {"enabled": True, "wake": 400, "leave": 460}}
     assert out["schoolHolidays"][0]["from"] == "2027-02-08"
+
+
+def test_other_routines_and_checklists() -> None:
+    steps = [Step(id="tidy", icon="🧹", minutes=10), Step(id="sleep", icon="🌙", minutes=5)]
+    evening = Extra(id="e", end=1170, on_days_off=True, steps=steps)
+    bag = Extra(id="b", kind="checklist", start=960, end=1080, weekdays=[1, 7], steps=steps)
+    r = Routine(extras=[evening, bag])
+
+    def kinds(day: date, r: Routine) -> list[tuple[str, int, int]]:
+        return [(p.kind, p.wake, p.leave) for p in day_plans(day, r)]
+
+    late = ("routine", 1155, 1170)
+    assert kinds(MONDAY, r) == [("morning", 420, 470), ("checklist", 960, 1080), late]
+    assert kinds(MONDAY + timedelta(days=1), r) == [("morning", 420, 470), late]
+    # A Sunday has no morning, but can have the others, unless it is in the holidays
+    sunday = MONDAY + timedelta(days=6)
+    assert kinds(sunday, r) == [("checklist", 960, 1080), late]
+    holidays = [DateRange.model_validate({"from": sunday, "to": sunday})]
+    assert kinds(sunday, r.model_copy(update={"school_holidays": holidays})) == [late]
+    skipped = [OneOff(date=MONDAY, kind="skip")]
+    assert kinds(MONDAY, r.model_copy(update={"one_offs": skipped})) == [late]
+    # The morning was moved over the checklist for one day
+    moved = [OneOff(date=MONDAY, kind="leave", leave=1000)]
+    assert kinds(MONDAY, r.model_copy(update={"one_offs": moved})) == [
+        ("morning", 420, 1000),
+        late,
+    ]
+    off = [evening.model_copy(update={"enabled": False}), Extra(id="empty")]
+    assert kinds(MONDAY, r.model_copy(update={"extras": off})) == [("morning", 420, 470)]

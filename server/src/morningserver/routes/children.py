@@ -32,6 +32,7 @@ from morningserver.routine import (
     OffReason,
     Routine,
     off_reason,
+    overlap,
     plan,
     public_holiday,
     school_holiday,
@@ -206,6 +207,8 @@ def show(conn: Connection, child_id: int, today: date) -> ChildOut:
 def save(conn: Connection, child_id: int, r: Routine) -> None:
     if full := too_full(r):
         raise ApiError(422, f"too_many_{full}")
+    if overlap(r):
+        raise ApiError(422, "routines_overlap")
     conn.execute(
         update(children)
         .where(children.c.id == child_id)

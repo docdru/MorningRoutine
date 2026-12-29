@@ -163,7 +163,7 @@ def test_watch_gets_its_plan(admin: TestClient, child: str) -> None:
     bridge = pair(admin, child)
     out = _sync(admin, bridge)
     plan = base64.b64decode(str(out["plan"]))
-    assert plan[:3] == b"FP\2"
+    assert plan[:3] == b"FP\3"
     assert int.from_bytes(plan[4:8], "little") == out["plan_id"]
     assert admin.get(child).json()["watch_current"] is False
     body = {"plan_id": out["plan_id"], "results": ""}
@@ -362,6 +362,26 @@ def test_only_one_device_asks(admin: TestClient, child: str, clock: FixedClock) 
     clock.advance(seconds=40)
     assert not progress(asking=0)
     assert progress(asking=1)
+
+
+def test_routines_must_not_overlap(admin: TestClient, child: str) -> None:
+    state = admin.get(child).json()
+    bag = {"id": "a", "kind": "checklist", "start": 960, "end": 1080}
+    bag["steps"] = [{"id": "books", "icon": "📚"}]
+
+    def put(*extras: object) -> tuple[int, str]:
+        body = {"version": state["version"], "routine": state["routine"] | {"extras": extras}}
+        r = admin.put(f"{child}/routine", json=body)
+        state.update(r.json() if r.status_code == 200 else {})
+        return r.status_code, r.json().get("reason", "")
+
+    assert put(bag) == (200, "")
+    assert state["routine"]["extras"][0]["remindEvery"] == 0
+    assert put(bag, bag | {"id": "b", "start": 1079, "end": 1100}) == (422, "routines_overlap")
+    assert put(bag, bag | {"id": "b", "start": 1080, "end": 1100}) == (200, "")
+    assert put(bag, bag | {"id": "b", "enabled": False}) == (200, "")
+    assert put(bag | {"start": 430}) == (422, "routines_overlap")  # the morning
+    assert put(bag | {"start": 1080})[0] == 422
 
 
 def test_a_tap_ends_the_waiting(admin: TestClient, child: str, clock: FixedClock) -> None:

@@ -453,23 +453,39 @@ th {
 #toast:empty {
   display: none;
 }
+.extra {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.extra > :first-child {
+  flex: 1;
+}
+.extra .watch {
+  flex: none;
+  width: 150px;
+  padding: 12px;
+}
 @media (max-width: 1000px) {
   .edit {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
+  .extra {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
   header {
     padding: 10px 14px;
   }
   nav {
     order: 1;
     flex: 1 0 100%;
-    gap: 0;
-    justify-content: space-between;
+    flex-wrap: wrap;
   }
   nav button {
-    padding: 6px;
+    padding: 6px 10px;
     font-size: 0.88rem;
   }
   .head > b,

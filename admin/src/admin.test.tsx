@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Child, Routine } from "./api";
+import type { Child, Extra, Routine } from "./api";
+import { startOf } from "./ExtraTab";
 import { clockText, texts } from "./i18n";
 import { glyph, iconName, LIBRARY_QUESTIONS, LIBRARY_STEPS, STEP_ICONS, TREATS } from "./icons";
 import { Saver } from "./saver";
@@ -36,6 +37,20 @@ test("the watch shows only what is left of the routine", () => {
   render(<Watch now={445} ring={{ wake: 420, leave: 470, steps }} label="watch" />);
   const paths = [...screen.getByRole("img").querySelectorAll("path")];
   expect(paths.map((p) => p.getAttribute("fill"))).toEqual(["#222222"]);
+  cleanup();
+});
+
+test("other routines end at their end time, checklists are equal parts of the ring", () => {
+  const steps = [{ minutes: 10 }, { minutes: 5 }] as Extra["steps"];
+  const evening = { kind: "routine", start: 0, end: 1170, steps } as Extra;
+  expect(startOf(evening)).toBe(1155);
+  expect(startOf({ ...evening, kind: "checklist", start: 960 })).toBe(960);
+  const parts = [
+    { color: "#111111", start: 0, end: 30 },
+    { color: "#222222", start: 30, end: 60 },
+  ];
+  render(<Watch now={960} ring={{ wake: 0, leave: 60, steps: parts, checklist: true }} label="list" />);
+  expect(screen.getByRole("img").querySelectorAll("path")).toHaveLength(2);
   cleanup();
 });
 

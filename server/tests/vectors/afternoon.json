@@ -1,0 +1,17 @@
+{
+  "planId": 2271560481,
+  "options": {"reminders": "late", "sceneMinutes": 10, "repeatMinutes": 2, "maxRepeats": 3, "lateMinutes": 20, "starGoal": 5, "treat": "gift"},
+  "entries": [
+    {"date": "2027-01-11", "wake": "07:00", "leave": "07:10", "steps": [{"icon": "door", "color": 6, "minutes": 2}], "questions": []},
+    {"date": "2027-01-11", "kind": "checklist", "wake": "16:00", "leave": "18:00", "remindEvery": 30, "steps": [
+      {"icon": "books", "color": 2, "minutes": 1},
+      {"icon": "lunchbox", "color": 4, "minutes": 1},
+      {"icon": "sport", "color": 3, "minutes": 1}
+    ], "questions": []},
+    {"date": "2027-01-11", "kind": "routine", "wake": "19:10", "leave": "19:30", "steps": [
+      {"icon": "tidy", "color": 0, "minutes": 10, "reminders": 1},
+      {"icon": "teeth", "color": 1, "minutes": 5, "askAfter": 3},
+      {"icon": "sleep", "color": 2, "minutes": 5}
+    ], "questions": []}
+  ]
+}

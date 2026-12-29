@@ -23,6 +23,20 @@ export interface Step {
   questions: Question[];
 }
 
+/** A routine for another time of the day, or a checklist. Only the watch has them. */
+export interface Extra {
+  id: string;
+  name: string;
+  kind: "routine" | "checklist";
+  enabled: boolean;
+  weekdays: number[];
+  onDaysOff: boolean;
+  start: number;
+  end: number;
+  remindEvery: number;
+  steps: Step[];
+}
+
 export interface DateRange {
   from: string;
   to: string;
@@ -53,6 +67,7 @@ export interface Routine {
   mixLanguages: boolean;
   checkBackRepeatMinutes: number;
   questions: Question[];
+  extras: Extra[];
   reminderSpacing: "log" | "even";
   clockStyle: "slices" | "timer";
   checkBackMaxRepeats: number;
