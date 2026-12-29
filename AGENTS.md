@@ -57,5 +57,8 @@ Always check:
    bridge app in docdru/focuspinetime uses the same routes, so they must stay compatible.
 9. **Without the server** the alarm rings with the tablet's own copy of the routine. A routine that the app
    can't use never replaces it.
+   A wake time that a change moves into the past starts the routine at once
+   (`Planner.wakeMissedByChange`), unless one is running or was today.
+   `SERVER_FIELDS` names the settings that come from the server; a new one needs its field in `routine.py`.
 10. **Stars:** one per child and morning at most, no matter how often or by which device it is reported. Another
    routine or a checklist on the watch earns one per day and start, and never touches the streak.

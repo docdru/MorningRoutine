@@ -202,6 +202,13 @@ def test_parent_changes_stars(admin: TestClient, child: str, clock: FixedClock) 
     assert (out["stars"], out["streak"]) == (1, 1)
 
 
+def test_changes_at_the_same_time_all_count(admin: TestClient, child: str) -> None:
+    with ThreadPoolExecutor(8) as pool:
+        answers = pool.map(lambda _: admin.post(f"{child}/stars", json={"stars": 1}), range(24))
+        assert {r.status_code for r in answers} == {200}
+    assert admin.get(child).json()["stars"] == 24
+
+
 def test_watch_gets_its_plan(admin: TestClient, child: str) -> None:
     bridge = pair(admin, child)
     out = _sync(admin, bridge)
