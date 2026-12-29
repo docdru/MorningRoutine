@@ -265,6 +265,14 @@ def report(body: list[MorningIn], me: Me, conn: Conn, today: Today) -> StarsOut:
     return _count(conn, me.child_id)
 
 
+def _extra_name(routine: Routine, r: watch.Result) -> str:
+    """Several can begin at the same time, on different weekdays. If none runs on that day any
+    more, it was changed since then."""
+    same = [x for x in routine.extras if x.span()[0] == r.start]
+    on_day = [x for x in same if x.runs_on(r.day.isoweekday())]
+    return next((x.name for x in on_day + same), "")
+
+
 @router.post("/watch")
 def sync_watch(body: WatchIn, me: Me, conn: Conn, clock: Now, today: Today) -> WatchOut:
     """One round with the watch: its results in, the plan and stars it should have out."""
@@ -273,14 +281,13 @@ def sync_watch(body: WatchIn, me: Me, conn: Conn, clock: Now, today: Today) -> W
     except (binascii.Error, ValueError, OverflowError) as e:
         raise ApiError(422, "bad_results") from e
     routine = Routine.model_validate(load(conn, me.child_id).routine)
-    names = {x.span()[0]: x.name for x in routine.extras}
     for r in results:
         if r.morning:
             stars.record(
                 conn, me.child_id, today, "watch", r.day, r.star, r.finished, r.finished_at
             )
         elif r.star:
-            name = names.get(r.start, "")
+            name = _extra_name(routine, r)
             stars.record_extra(conn, me.child_id, today, r.day, r.start, name, r.finished_at)
     conn.execute(
         update(children)

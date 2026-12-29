@@ -164,6 +164,27 @@ def test_stars_for_other_routines(admin: TestClient, child: str, clock: FixedClo
     assert _sync(admin, bridge, done)["stars"] == 0
 
 
+def test_star_names_of_checklists_at_the_same_time(
+    admin: TestClient, child: str, clock: FixedClock
+) -> None:
+    bridge = pair(admin, child)
+    state = admin.get(child).json()
+    steps = [{"id": "books", "icon": "📚"}]
+    bag = {"kind": "checklist", "start": 960, "end": 1080, "steps": steps}
+    monday = bag | {"id": "a", "name": "Swimming", "weekdays": [1]}
+    tuesday = bag | {"id": "b", "name": "Music", "weekdays": [2]}
+    body = {
+        "version": state["version"],
+        "routine": state["routine"] | {"extras": [monday, tuesday]},
+    }
+    assert admin.put(f"{child}/routine", json=body).status_code == 200
+    clock.set(datetime(2027, 1, 13, 20, 0, tzinfo=ZURICH))
+    n = (date(2027, 1, 11) - date(1970, 1, 1)).days
+    _sync(admin, bridge, *(RESULT.pack(n + i, 960, 1, 7, 1, 990) for i in range(2)))
+    names = [(x["date"], x["name"]) for x in admin.get(child).json()["extra_stars"]]
+    assert names == [("2027-01-12", "Music"), ("2027-01-11", "Swimming")]
+
+
 def test_parent_changes_stars(admin: TestClient, child: str, clock: FixedClock) -> None:
     bridge = pair(admin, child)
     clock.set(datetime(2027, 1, 12, 9, 0, tzinfo=ZURICH))
