@@ -17,3 +17,6 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 server/data/
+node_modules/
+admin/dist/
+deploy/.env

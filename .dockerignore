@@ -1,0 +1,10 @@
+*
+!admin
+!server
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.*_cache
+server/data
+server/tests

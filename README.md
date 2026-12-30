@@ -47,9 +47,10 @@ Built for a landscape 8.7" tablet (Galaxy Tab A9, 1340×800), Android 13 or newe
 
 ## Server (in progress)
 
-`server/` is a self-hosted server for the routines, days off and one star count of several children, for this app
-and for a smartwatch ([focuspinetime](https://github.com/docdru/focuspinetime)). Its admin page and the
-installation follow, and the tablet app doesn't use it yet.
+`server/` and `admin/` are a self-hosted server with an admin page for the browser: several children, their
+routines, days off and one star count, for this app and for a smartwatch
+([focuspinetime](https://github.com/docdru/focuspinetime)). Installation: [deploy/](deploy/README.md). The
+tablet app doesn't use it yet.
 
 ## Install
 
