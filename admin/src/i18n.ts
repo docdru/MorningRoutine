@@ -176,6 +176,8 @@ const en = {
   steps: "Steps",
   addPicture: "Add: tap a picture",
   e_routines_overlap: "Two routines would be at the same time. The change is not saved.",
+  e_routine_starts_too_early:
+    "The steps take longer than there is time since midnight. The change is not saved.",
   step_dressed: "Get dressed",
   step_breakfast: "Breakfast",
   step_swim: "Swimming things",
@@ -367,6 +369,8 @@ const de: Texts = {
   steps: "Schritte",
   addPicture: "Hinzufügen: auf ein Bild tippen",
   e_routines_overlap: "Zwei Routinen wären zur selben Zeit. Die Änderung ist nicht gespeichert.",
+  e_routine_starts_too_early:
+    "Die Schritte dauern länger, als seit Mitternacht Zeit ist. Die Änderung ist nicht gespeichert.",
   step_dressed: "Anziehen",
   step_breakfast: "Frühstück",
   step_swim: "Schwimmsachen",
@@ -554,6 +558,8 @@ const el: Texts = {
   steps: "Βήματα",
   addPicture: "Προσθήκη: άγγιξε μια εικόνα",
   e_routines_overlap: "Δύο ρουτίνες θα ήταν την ίδια ώρα. Η αλλαγή δεν αποθηκεύτηκε.",
+  e_routine_starts_too_early:
+    "Τα βήματα διαρκούν περισσότερο από τον χρόνο από τα μεσάνυχτα. Η αλλαγή δεν αποθηκεύτηκε.",
   step_dressed: "Ντύσιμο",
   step_breakfast: "Πρωινό",
   step_swim: "Πράγματα κολύμβησης",

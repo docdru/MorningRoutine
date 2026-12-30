@@ -95,10 +95,14 @@ class Extra(_Model):
     def active(self) -> list[Step]:
         return [s for s in self.steps if s.enabled]
 
+    def length(self) -> int:
+        """Minutes of a timed routine's steps."""
+        return max(1, sum(max(1, s.minutes) for s in self.active()))
+
     def span(self) -> tuple[int, int]:
         if self.kind == "checklist":
             return self.start, self.end
-        return max(0, self.end - max(1, sum(max(1, s.minutes) for s in self.active()))), self.end
+        return max(0, self.end - self.length()), self.end
 
     def runs_on(self, weekday: int) -> bool:
         return (
@@ -316,6 +320,11 @@ def _slices(active: list[tuple[Step, str]], wake: int, leave: int) -> list[Plann
         end = start
     out.reverse()
     return out
+
+
+def starts_too_early(r: Routine) -> bool:
+    """The steps of a timed routine would have to begin on the day before."""
+    return any(x.enabled and x.kind == "routine" and x.length() > x.end for x in r.extras)
 
 
 def too_full(r: Routine) -> OffReason | Literal["steps", "questions"]:

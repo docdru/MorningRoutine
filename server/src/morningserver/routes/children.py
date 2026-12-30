@@ -37,6 +37,7 @@ from morningserver.routine import (
     plan,
     public_holiday,
     school_holiday,
+    starts_too_early,
     too_full,
 )
 from morningserver.security import new_pairing_code
@@ -226,6 +227,8 @@ def show(conn: Connection, child_id: int, today: date) -> ChildOut:
 def save(conn: Connection, child_id: int, r: Routine) -> None:
     if full := too_full(r):
         raise ApiError(422, f"too_many_{full}")
+    if starts_too_early(r):
+        raise ApiError(422, "routine_starts_too_early")
     if overlap(r):
         raise ApiError(422, "routines_overlap")
     conn.execute(

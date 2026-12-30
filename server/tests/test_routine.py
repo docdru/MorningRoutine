@@ -17,6 +17,7 @@ from morningserver.routine import (
     off_reason,
     plan,
     public_holiday,
+    starts_too_early,
     too_full,
 )
 
@@ -109,7 +110,22 @@ def test_tablet_and_server_share_the_same_settings() -> None:
     app = Path(__file__).parents[2] / "app/src/main/java/app/morningroutine/data/ServerRoutine.kt"
     fields = re.search(r"val SERVER_FIELDS = setOf\((.*?)\)", app.read_text("utf-8"), re.DOTALL)
     assert fields is not None
-    assert set(re.findall(r'"(\w+)"', fields[1])) == set(Routine().model_dump(by_alias=True))
+    assert set(re.findall(r'"(\w+)"', fields[1])) == set(Routine().model_dump(by_alias=True)) - {
+        "extras"  # only the watch has them
+    }
+
+
+def test_a_routine_begins_after_midnight() -> None:
+    steps = [Step(id="tidy", icon="🧹", minutes=50), Step(id="sleep", icon="🌙", minutes=10)]
+    x = Extra(id="e", end=60, steps=steps)
+
+    def early(**change: object) -> bool:
+        return starts_too_early(Routine(extras=[x.model_copy(update=change)]))
+
+    assert not early()
+    assert early(end=59)
+    assert not early(end=59, enabled=False)
+    assert not early(end=59, kind="checklist", start=0)
 
 
 def test_reads_the_tablets_own_json() -> None:

@@ -432,6 +432,9 @@ def test_routines_must_not_overlap(admin: TestClient, child: str) -> None:
     assert put(bag, bag | {"id": "b", "enabled": False}) == (200, "")
     assert put(bag | {"start": 430}) == (422, "routines_overlap")  # the morning
     assert put(bag | {"start": 1080})[0] == 422
+    long = {"id": "night", "end": 30, "steps": [{"id": "x", "icon": "📚", "minutes": 31}]}
+    assert put(long) == (422, "routine_starts_too_early")
+    assert put(long | {"end": 31}) == (200, "")
 
 
 def test_a_tap_ends_the_waiting(admin: TestClient, child: str, clock: FixedClock) -> None:
