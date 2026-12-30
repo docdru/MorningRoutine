@@ -34,7 +34,7 @@ def record(
     star: bool,
     finished_at: int | None,
 ) -> None:
-    """Add a device's report of a finished morning. Reports repeat, so this can run again and again."""
+    """Add a report of a finished morning. Reports repeat, so this can run again and again."""
     if not (today - OLDEST <= day <= today):
         return  # a device with a wrong clock
     begin_immediate(conn)
