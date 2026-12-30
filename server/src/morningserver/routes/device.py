@@ -235,7 +235,7 @@ def handover(body: HandoverIn, me: Me, conn: Conn, clock: Now, today: Today) -> 
     old = body.rewards
     days = sorted({d for d in old.history if today - stars.OLDEST <= d <= today})
     for day in days:
-        stars.record(conn, me.child_id, today, "tablet", day, True, True, None)
+        stars.record(conn, me.child_id, today, "tablet", day, True, None)
     added = stars.count(conn, child).stars - before.stars
     stars.change(conn, me.child_id, old.stars - added, "import", clock)
     # The history has no mornings without a star, so the tablet's streak says where it began.
@@ -261,7 +261,7 @@ def report(body: list[MorningIn], me: Me, conn: Conn, today: Today) -> StarsOut:
     if len(body) > 100:
         raise ApiError(422, "too_many_mornings")
     for m in body:
-        stars.record(conn, me.child_id, today, "tablet", m.date, m.star, True, m.finished_at)
+        stars.record(conn, me.child_id, today, "tablet", m.date, m.star, m.finished_at)
     return _count(conn, me.child_id)
 
 
@@ -273,7 +273,8 @@ def sync_watch(body: WatchIn, me: Me, conn: Conn, clock: Now, today: Today) -> W
     except (binascii.Error, ValueError, OverflowError) as e:
         raise ApiError(422, "bad_results") from e
     for r in results:
-        stars.record(conn, me.child_id, today, "watch", r.day, r.star, r.finished, r.finished_at)
+        if r.finished or r.star:  # not one that still runs or was missed
+            stars.record(conn, me.child_id, today, "watch", r.day, r.star, r.finished_at)
     conn.execute(
         update(children)
         .where(children.c.id == me.child_id)
