@@ -143,6 +143,49 @@ def test_one_star_for_watch_and_tablet(admin: TestClient, child: str, clock: Fix
     assert c["best"] == 2
 
 
+def test_stars_for_other_routines(admin: TestClient, child: str, clock: FixedClock) -> None:
+    bridge = pair(admin, child)
+    state = admin.get(child).json()
+    bag = {"id": "a", "name": "Bag", "kind": "checklist", "start": 960, "end": 1080}
+    bag["steps"] = [{"id": "books", "icon": "📚"}]
+    body = {"version": state["version"], "routine": state["routine"] | {"extras": [bag]}}
+    assert admin.put(f"{child}/routine", json=body).status_code == 200
+    clock.set(datetime(2027, 1, 12, 20, 0, tzinfo=ZURICH))
+    n = (date(2027, 1, 12) - date(1970, 1, 1)).days
+    done = RESULT.pack(n, 960, 1, 7, 1, 990)
+    late = RESULT.pack(n, 1155, 3, 6, 7, 1175)
+    ahead = RESULT.pack(n + 1, 960, 1, 7, 1, 990)
+    for _ in range(2):  # results repeat
+        out = _sync(admin, bridge, _result(date(2027, 1, 12), False), done, late, ahead)
+        assert (out["stars"], out["streak"]) == (1, 0)
+    c = admin.get(child).json()
+    star = {"date": "2027-01-12", "name": "Bag", "start": 960, "finished_at": 990}
+    assert c["extra_stars"] == [star]
+    assert admin.delete(f"{child}/stars").json()["stars"] == 0
+    assert _sync(admin, bridge, done)["stars"] == 0
+
+
+def test_star_names_of_checklists_at_the_same_time(
+    admin: TestClient, child: str, clock: FixedClock
+) -> None:
+    bridge = pair(admin, child)
+    state = admin.get(child).json()
+    steps = [{"id": "books", "icon": "📚"}]
+    bag = {"kind": "checklist", "start": 960, "end": 1080, "steps": steps}
+    monday = bag | {"id": "a", "name": "Swimming", "weekdays": [1]}
+    tuesday = bag | {"id": "b", "name": "Music", "weekdays": [2]}
+    body = {
+        "version": state["version"],
+        "routine": state["routine"] | {"extras": [monday, tuesday]},
+    }
+    assert admin.put(f"{child}/routine", json=body).status_code == 200
+    clock.set(datetime(2027, 1, 13, 20, 0, tzinfo=ZURICH))
+    n = (date(2027, 1, 11) - date(1970, 1, 1)).days
+    _sync(admin, bridge, *(RESULT.pack(n + i, 960, 1, 7, 1, 990) for i in range(2)))
+    names = [(x["date"], x["name"]) for x in admin.get(child).json()["extra_stars"]]
+    assert names == [("2027-01-12", "Music"), ("2027-01-11", "Swimming")]
+
+
 def test_parent_changes_stars(admin: TestClient, child: str, clock: FixedClock) -> None:
     bridge = pair(admin, child)
     clock.set(datetime(2027, 1, 12, 9, 0, tzinfo=ZURICH))
@@ -177,7 +220,7 @@ def test_watch_gets_its_plan(admin: TestClient, child: str) -> None:
     bridge = pair(admin, child)
     out = _sync(admin, bridge)
     plan = base64.b64decode(str(out["plan"]))
-    assert plan[:3] == b"FP\2"
+    assert plan[:3] == b"FP\3"
     assert int.from_bytes(plan[4:8], "little") == out["plan_id"]
     assert admin.get(child).json()["watch_current"] is False
     body = {"plan_id": out["plan_id"], "results": ""}
@@ -376,6 +419,29 @@ def test_only_one_device_asks(admin: TestClient, child: str, clock: FixedClock) 
     clock.advance(seconds=40)
     assert not progress(asking=0)
     assert progress(asking=1)
+
+
+def test_routines_must_not_overlap(admin: TestClient, child: str) -> None:
+    state = admin.get(child).json()
+    bag = {"id": "a", "kind": "checklist", "start": 960, "end": 1080}
+    bag["steps"] = [{"id": "books", "icon": "📚"}]
+
+    def put(*extras: object) -> tuple[int, str]:
+        body = {"version": state["version"], "routine": state["routine"] | {"extras": extras}}
+        r = admin.put(f"{child}/routine", json=body)
+        state.update(r.json() if r.status_code == 200 else {})
+        return r.status_code, r.json().get("reason", "")
+
+    assert put(bag) == (200, "")
+    assert state["routine"]["extras"][0]["remindEvery"] == 0
+    assert put(bag, bag | {"id": "b", "start": 1079, "end": 1100}) == (422, "routines_overlap")
+    assert put(bag, bag | {"id": "b", "start": 1080, "end": 1100}) == (200, "")
+    assert put(bag, bag | {"id": "b", "enabled": False}) == (200, "")
+    assert put(bag | {"start": 430}) == (422, "routines_overlap")  # the morning
+    assert put(bag | {"start": 1080})[0] == 422
+    long = {"id": "night", "end": 30, "steps": [{"id": "x", "icon": "📚", "minutes": 31}]}
+    assert put(long) == (422, "routine_starts_too_early")
+    assert put(long | {"end": 31}) == (200, "")
 
 
 def test_a_tap_ends_the_waiting(admin: TestClient, child: str, clock: FixedClock) -> None:

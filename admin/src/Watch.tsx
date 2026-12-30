@@ -5,6 +5,8 @@ export interface Ring {
   wake: number;
   leave: number;
   steps: { color: string; start: number; end: number }[];
+  /** The steps are equal parts of the ring instead, given as minutes from 0 to 60. */
+  checklist?: boolean;
 }
 
 const at = (r: number, deg: number): [number, number] => [
@@ -28,6 +30,7 @@ function pie(r: number, start: number, end: number): string {
 
 /** What is left of the routine at `now`: the last hour before leaving, so nothing overlaps. */
 function left(ring: Ring, now: number) {
+  if (ring.checklist) return ring.steps;
   const begin = Math.max(ring.wake, ring.leave - 60, now);
   const first = ring.steps[0]?.start ?? ring.leave;
   return [{ color: WAKE_COLOR, start: ring.wake, end: first }, ...ring.steps]
@@ -61,7 +64,7 @@ export function Watch(p: {
         <path key={s.start} d={pie(119, s.start, s.end)} fill={s.color} />
       ))}
       {slices.length > 0 && <circle cx="120" cy="120" r="101" />}
-      {slices.slice(1).map((s) => (
+      {slices.slice(p.ring?.checklist ? 0 : 1).map((s) => (
         <Line key={s.start} deg={minuteAngle(s.start)} from={101} to={119} width={3} color="#000" />
       ))}
       {Array.from({ length: 60 }, (_, i) => {

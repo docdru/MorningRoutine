@@ -19,7 +19,7 @@ import type { Edit } from "./useChild";
 /** Colours by position become fixed ones, so that adding or moving a step doesn't change others. */
 const keepColors = (r: Routine) => r.steps.forEach((s, i) => (s.color = colorOf(s, i)));
 
-const newId = () => `custom-${Date.now()}`;
+export const newId = () => `custom-${Date.now()}`;
 
 /** The next day that shows the selected step, or the next routine day. */
 export function sampleDay(child: Child, selected: string) {
@@ -331,7 +331,7 @@ function StepEditor(p: { routine: Routine; step: Step; index: number; edit: Edit
   );
 }
 
-function IconPicker(p: { value: string; color?: string; onPick: (icon: string) => void }) {
+export function IconPicker(p: { value: string; color?: string; onPick: (icon: string) => void }) {
   const { locale } = useText();
   return (
     <div className="pick">

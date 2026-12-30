@@ -86,6 +86,24 @@ export function StarsTab(p: { child: Child; edit: Edit; act: Act }) {
           </div>
         ))}
       </Card>
+      {child.extra_stars.length > 0 && (
+        <Card title={t("lastExtra")}>
+          {child.extra_stars.map((x) => (
+            <div key={`${x.date} ${x.start}`} className="row line">
+              <span className="grow">
+                {x.name || t("extra")}
+                <br />
+                <span className="muted">
+                  {[dayText(locale, x.date), x.finished_at !== null && t("doneAt", { time: clockText(x.finished_at) })]
+                    .filter(Boolean)
+                    .join(", ")}
+                </span>
+              </span>
+              <span className="stars">★</span>
+            </div>
+          ))}
+        </Card>
+      )}
     </>
   );
 }

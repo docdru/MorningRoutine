@@ -10,6 +10,7 @@ Times are minutes after midnight, dates are yyyy-MM-dd, weekdays 1 = Monday to 7
 
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from itertools import pairwise
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -71,6 +72,44 @@ class Step(_Model):
     questions: Annotated[list[Question], Field(max_length=20)] = []
 
 
+class Extra(_Model):
+    """A routine for another time of the day, or a checklist. Only the watch has them."""
+
+    id: Id
+    name: Text = ""  # for the parents
+    kind: Literal["routine", "checklist"] = "routine"
+    enabled: bool = True
+    weekdays: Weekdays = []
+    on_days_off: bool = False  # also on holidays and skipped days
+    start: Minute = 960  # of a checklist; a routine begins with its first step
+    end: Annotated[int, Field(ge=1, le=1439)] = 1080  # the last step of a routine ends here
+    remind_every: Annotated[int, Field(ge=0, le=120)] = 0  # minutes, for a checklist; 0 = never
+    steps: Annotated[list[Step], Field(max_length=MAX_STEPS_A_DAY)] = []
+
+    @model_validator(mode="after")
+    def _times(self) -> Self:
+        if self.span()[0] >= self.end:
+            raise ValueError("ends before it starts")
+        return self
+
+    def active(self) -> list[Step]:
+        return [s for s in self.steps if s.enabled]
+
+    def length(self) -> int:
+        """Minutes of a timed routine's steps."""
+        return max(1, sum(max(1, s.minutes) for s in self.active()))
+
+    def span(self) -> tuple[int, int]:
+        if self.kind == "checklist":
+            return self.start, self.end
+        return max(0, self.end - self.length()), self.end
+
+    def runs_on(self, weekday: int) -> bool:
+        return (
+            self.enabled and bool(self.active()) and (not self.weekdays or weekday in self.weekdays)
+        )
+
+
 class DateRange(_Model):
     from_: Annotated[date, Field(alias="from")]
     to: date
@@ -124,6 +163,7 @@ class Routine(_Model):
     mix_languages: bool = True
     check_back_repeat_minutes: Annotated[int, Field(ge=1, le=60)] = 2
     questions: Annotated[list[Question], Field(max_length=40)] = []
+    extras: Annotated[list[Extra], Field(max_length=10)] = []
     reminder_spacing: Literal["log", "even"] = "log"
     clock_style: Literal["slices", "timer"] = "slices"
     check_back_max_repeats: Annotated[int, Field(ge=0, le=10)] = 3
@@ -161,6 +201,8 @@ class DayPlan:
     steps: list[PlannedStep]
     # Every question of the morning in the order they are asked, those inside steps too.
     questions: list[PlannedQuestion] = field(default_factory=list)
+    kind: Literal["morning", "routine", "checklist"] = "morning"
+    remind_every: int = 0  # minutes, for a checklist
 
 
 OffReason = Literal["", "weekday", "skipped", "school", "public"]
@@ -205,7 +247,7 @@ def plan(day: date, r: Routine, ignore_off: bool = False) -> DayPlan | None:
     if leave <= wake:
         leave = wake + 30
     active = [
-        (s, s.color or SLICE_COLORS[i % len(SLICE_COLORS)])
+        (s, s.color or _color_at(i))
         for i, s in enumerate(r.steps)
         if s.enabled and (not s.weekdays or weekday in s.weekdays)
     ]
@@ -226,6 +268,47 @@ def plan(day: date, r: Routine, ignore_off: bool = False) -> DayPlan | None:
     return DayPlan(day, wake, leave, steps, questions)
 
 
+def day_plans(day: date, r: Routine) -> list[DayPlan]:
+    """Everything the watch does on a day, in time order. What would overlap the morning (which can
+    be moved for one day) or something earlier is left out."""
+    morning = plan(day, r)
+    plans = [morning] if morning and morning.steps else []
+    kinds = {o.kind for o in r.one_offs if o.date == day}
+    free = "skip" in kinds or (
+        "on" not in kinds
+        and bool(
+            (r.public_holidays_enabled and public_holiday(day))
+            or (r.holidays_enabled and school_holiday(day, r))
+        )
+    )
+    for x in sorted(r.extras, key=lambda x: x.span()):
+        start, end = x.span()
+        if not x.runs_on(day.isoweekday()) or (free and not x.on_days_off):
+            continue
+        if any(start < p.leave and p.wake < end for p in plans):
+            continue
+        colored = [(s, s.color or _color_at(i)) for i, s in enumerate(x.steps) if s.enabled]
+        steps = _slices(colored, start, end)
+        plans.append(DayPlan(day, start, end, steps, [], x.kind, x.remind_every))
+    return sorted(plans, key=lambda p: p.wake)
+
+
+def overlap(r: Routine) -> bool:
+    """Whether two routines of an ordinary week are at the same time."""
+    for d in range(1, 8):
+        spans = [x.span() for x in r.extras if x.runs_on(d)]
+        if (w := r.week.get(d)) and w.enabled and r.steps:
+            spans.append((w.wake, max(w.leave, w.wake + 1)))
+        spans.sort()
+        if any(a[1] > b[0] for a, b in pairwise(spans)):
+            return True
+    return False
+
+
+def _color_at(i: int) -> str:
+    return SLICE_COLORS[i % len(SLICE_COLORS)]
+
+
 def _slices(active: list[tuple[Step, str]], wake: int, leave: int) -> list[PlannedStep]:
     """Back to back in list order, the last one ending at leave time. What would begin before
     wake time is cut off there (and may become empty)."""
@@ -237,6 +320,11 @@ def _slices(active: list[tuple[Step, str]], wake: int, leave: int) -> list[Plann
         end = start
     out.reverse()
     return out
+
+
+def starts_too_early(r: Routine) -> bool:
+    """The steps of a timed routine would have to begin on the day before."""
+    return any(x.enabled and x.kind == "routine" and x.length() > x.end for x in r.extras)
 
 
 def too_full(r: Routine) -> OffReason | Literal["steps", "questions"]:

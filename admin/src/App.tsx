@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 import { api, type Child, type ChildRef, type Me } from "./api";
 import { CalendarTab } from "./CalendarTab";
 import { DevicesTab } from "./DevicesTab";
+import { ExtraTab } from "./ExtraTab";
 import {
   browserLocale,
   clockText,
@@ -20,7 +21,7 @@ import { useChild } from "./useChild";
 import { Watch } from "./Watch";
 import { WeekTab } from "./WeekTab";
 
-const TABS = ["routine", "week", "calendar", "stars", "devices"] as const;
+const TABS = ["routine", "extra", "week", "calendar", "stars", "devices"] as const;
 type Tab = (typeof TABS)[number];
 
 export function App() {
@@ -198,6 +199,7 @@ function ChildPage(p: {
     <div id="page">
       <main>
         {p.tab === "routine" && <RoutineTab {...{ child, edit, selected: step, select }} />}
+        {p.tab === "extra" && <ExtraTab {...{ child, edit }} />}
         {p.tab === "week" && <WeekTab {...{ child, edit }} />}
         {p.tab === "calendar" && <CalendarTab {...{ child, edit, act, say: p.say }} />}
         {p.tab === "stars" && <StarsTab {...{ child, edit, act }} />}

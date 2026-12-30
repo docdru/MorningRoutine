@@ -1,7 +1,7 @@
 """The bytes the watch understands: plans to it, results from it.
 
 The format is defined in protocol/PROTOCOL.md of the watch's repository (docdru/focuspinetime),
-version 2. watch_icons.json and tests/vectors/ are copies of its files.
+version 3. watch_icons.json and tests/vectors/ are copies of its files.
 """
 
 import json
@@ -19,15 +19,16 @@ from morningserver.routine import (
     PlannedQuestion,
     PlannedStep,
     Routine,
-    plan,
+    day_plans,
 )
 
 EPOCH = date(1970, 1, 1)
-MAX_BYTES = 1536
-MAX_ENTRIES = 28
+MAX_BYTES = 2560
+MAX_ENTRIES = 56
 DAYS = 14
 HEADER = struct.Struct("<2sBBI8B")
-ENTRY = struct.Struct("<HHHBB")
+ENTRY = struct.Struct("<HHHBBBB")
+KINDS = ("morning", "routine", "checklist")
 RESULT = struct.Struct("<HHBBHH")
 OTHER, GIFT = "🙋", "🎁"
 
@@ -74,7 +75,15 @@ def questions_of(p: DayPlan) -> list[PlannedQuestion]:
 
 def _entry(p: DayPlan) -> bytes:
     steps, questions = steps_of(p), questions_of(p)
-    head = ENTRY.pack((p.day - EPOCH).days, p.wake, p.leave, len(steps), len(questions))
+    head = ENTRY.pack(
+        (p.day - EPOCH).days,
+        p.wake,
+        p.leave,
+        len(steps),
+        len(questions),
+        KINDS.index(p.kind),
+        p.remind_every if p.kind == "checklist" else 0,
+    )
     return (
         head
         + b"".join(
@@ -109,7 +118,7 @@ def encode(r: Routine, days: list[DayPlan]) -> tuple[int, bytes]:
     def build(plan_id: int) -> bytes:
         body = HEADER.pack(
             b"FP",
-            2,
+            3,
             len(entries),
             plan_id,
             int(r.reminder_spacing == "even"),
@@ -128,13 +137,14 @@ def encode(r: Routine, days: list[DayPlan]) -> tuple[int, bytes]:
 
 
 def plan_for(r: Routine, today: date) -> tuple[int, bytes]:
-    days = (plan(today + timedelta(days=n), r) for n in range(DAYS))
-    return encode(r, [d for d in days if d is not None])
+    return encode(r, [p for n in range(DAYS) for p in day_plans(today + timedelta(days=n), r)])
 
 
 @dataclass(frozen=True)
 class Result:
     day: date
+    start: int  # minutes after midnight
+    morning: bool
     star: bool
     finished: bool
     finished_at: int | None
@@ -144,10 +154,12 @@ def decode_results(data: bytes) -> list[Result]:
     if len(data) % RESULT.size:
         raise ValueError("results are cut off")
     out = []
-    for day, _wake, _steps, flags, _done, at in RESULT.iter_unpack(data):
+    for day, wake, _steps, flags, _done, at in RESULT.iter_unpack(data):
         out.append(
             Result(
                 EPOCH + timedelta(days=day),
+                wake,
+                not flags & 4,
                 bool(flags & 1),
                 bool(flags & 2),
                 at if at < 1440 else None,
