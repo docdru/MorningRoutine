@@ -187,4 +187,27 @@
     <string name="crash_dismiss">Ausblenden</string>
     <string name="download_zh">Von zh.ch laden</string>
     <string name="download_zh_busy">Wird geladen…</string>
+    <string name="tab_server">Server</string>
+    <string name="server_title">Admin-Seite für Tablet und Uhr</string>
+    <string name="server_hint">Mit einem MorningRoutine-Server stellst du Routine, freie Tage und Sterne auf dessen Admin-Seite ein. Tablet und Uhr benutzen dann dasselbe.</string>
+    <string name="server_how">Öffne auf der Admin-Seite die Geräte deines Kindes und füge dieses Tablet hinzu. Dort steht dann ein sechsstelliger Code.</string>
+    <string name="server_address">Adresse der Admin-Seite</string>
+    <string name="server_code">Sechsstelliger Code</string>
+    <string name="server_replaces">Hat der Server noch keine Routine für dein Kind, übernimmt er Routine und Sterne von diesem Tablet. Sonst ersetzen die vom Server die hier.</string>
+    <string name="server_connect">Verbinden</string>
+    <string name="server_connecting">Verbinde…</string>
+    <string name="server_connected">Verbunden. Kind: %s</string>
+    <string name="server_connected_hint">Routine, freie Tage und Sterne sind auf der Admin-Seite. Änderungen kommen von selbst hierher. Ohne den Server geht es mit der letzten bekannten Routine weiter.</string>
+    <string name="server_last_contact">Letzter Kontakt: %s</string>
+    <string name="server_disconnect">Trennen</string>
+    <string name="server_disconnect_hint">Die Routine bleibt auf diesem Tablet und lässt sich dann wieder hier ändern.</string>
+    <string name="server_bad_address">Diese Adresse ist nicht gültig. Sie muss mit https beginnen.</string>
+    <string name="server_offline">Der Server ist nicht erreichbar. Prüfe die Adresse und das WLAN.</string>
+    <string name="server_not_there">Unter dieser Adresse antwortet etwas anderes, nicht der MorningRoutine-Server.</string>
+    <string name="server_wrong_code">Der Code ist falsch oder zu alt. Hole auf der Admin-Seite einen neuen.</string>
+    <string name="server_too_many_tries">Zu viele Versuche. Warte ein paar Minuten.</string>
+    <string name="server_removed">Dieses Tablet wurde auf der Admin-Seite entfernt, darum kommen keine Änderungen mehr an. Trenne es hier und verbinde es neu.</string>
+    <string name="server_too_many_steps">Der Server nimmt höchstens 12 Schritte pro Tag. Schalte hier einige aus und verbinde dann nochmals.</string>
+    <string name="server_too_many_questions">Der Server nimmt höchstens 8 Fragen pro Tag. Schalte hier einige aus und verbinde dann nochmals.</string>
+    <string name="server_failed">Der Server und diese App-Version verstehen sich nicht. Aktualisiere App und Server.</string>
 </resources>

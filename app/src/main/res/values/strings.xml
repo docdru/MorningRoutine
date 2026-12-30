@@ -187,4 +187,27 @@
     <string name="crash_dismiss">Dismiss</string>
     <string name="download_zh">Download from zh.ch</string>
     <string name="download_zh_busy">Downloading…</string>
+    <string name="tab_server">Server</string>
+    <string name="server_title">Admin page for tablet and watch</string>
+    <string name="server_hint">With a MorningRoutine server, you set up the routine, days off and stars on its admin page. This tablet and the watch then use the same.</string>
+    <string name="server_how">On the admin page, open your child\'s devices and add this tablet. It shows a six-digit code.</string>
+    <string name="server_address">Address of the admin page</string>
+    <string name="server_code">Six-digit code</string>
+    <string name="server_replaces">If the server has no routine for your child yet, it takes over the routine and stars of this tablet. Otherwise the server\'s replace the ones here.</string>
+    <string name="server_connect">Connect</string>
+    <string name="server_connecting">Connecting…</string>
+    <string name="server_connected">Connected. Child: %s</string>
+    <string name="server_connected_hint">Routine, days off and stars are on the admin page. Changes arrive here by themselves. Without the server the last known routine goes on.</string>
+    <string name="server_last_contact">Last contact: %s</string>
+    <string name="server_disconnect">Disconnect</string>
+    <string name="server_disconnect_hint">The routine stays on this tablet and can then be changed here again.</string>
+    <string name="server_bad_address">This is not a valid address. It has to start with https.</string>
+    <string name="server_offline">Can\'t reach the server. Check the address and the Wi-Fi.</string>
+    <string name="server_not_there">Something else answers at this address, not the MorningRoutine server.</string>
+    <string name="server_wrong_code">The code is wrong or too old. Get a new one on the admin page.</string>
+    <string name="server_too_many_tries">Too many tries. Wait a few minutes.</string>
+    <string name="server_removed">This tablet was removed on the admin page, so changes no longer arrive. Disconnect it here and connect it again.</string>
+    <string name="server_too_many_steps">The server takes at most 12 steps a day. Switch some off here, then connect again.</string>
+    <string name="server_too_many_questions">The server takes at most 8 questions a day. Switch some off here, then connect again.</string>
+    <string name="server_failed">The server and this app version don\'t understand each other. Update the app and the server.</string>
 </resources>

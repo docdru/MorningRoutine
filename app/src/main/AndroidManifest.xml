@@ -58,6 +58,7 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
 
         <receiver android:name=".alarm.AlarmReceiver" android:exported="false" />
+        <receiver android:name=".SyncReceiver" android:exported="false" />
         <receiver android:name=".update.UpdateStatusReceiver" android:exported="false" />
 
         <receiver android:name=".alarm.RescheduleReceiver" android:exported="true">

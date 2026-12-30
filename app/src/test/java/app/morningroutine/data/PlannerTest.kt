@@ -36,6 +36,30 @@ class PlannerTest {
         assertEquals(LocalDateTime.of(2026, 12, 12, 9, 0), p.leave)
     }
 
+    @Test fun anotherLeaveTimeKeepsATurnedOnDayOn() {
+        val sat = LocalDate.of(2026, 12, 12)
+        val on = s.copy(oneOffs = listOf(OneOff(sat.toString(), "on", wake = 8 * 60, leave = 9 * 60)))
+        val p = Planner.plan(sat, on.leaveOnce(sat, 9 * 60 + 10))!!
+        assertEquals(LocalDateTime.of(2026, 12, 12, 8, 0), p.wake)
+        assertEquals(LocalDateTime.of(2026, 12, 12, 9, 10), p.leave)
+        // An ordinary day keeps its usual wake time
+        val thu = LocalDate.of(2026, 12, 10)
+        assertEquals(listOf(OneOff(thu.toString(), "leave", wake = 7 * 60, leave = 460)), s.leaveOnce(thu, 460).oneOffs)
+    }
+
+    @Test fun aWakeTimeMovedIntoThePastStartsTheRoutineAtOnce() {
+        val tue = LocalDate.of(2026, 12, 8) // wake 7:00, leave 7:50
+        fun with(wake: Int, leave: Int = 470, enabled: Boolean = true) = s.copy(week = s.week + (2 to DaySchedule(enabled, wake, leave)))
+        fun missed(h: Int, m: Int, old: Settings, new: Settings) = Planner.wakeMissedByChange(tue.atTime(h, m), old, new)
+        assertEquals(true, missed(6, 45, s, with(400))) // 6:40, heard of at 6:45
+        assertEquals(tue.plusDays(1), Planner.nextWake(tue.atTime(6, 45), with(400))!!.date) // no alarm today otherwise
+        assertEquals(false, missed(6, 30, s, with(400))) // still ahead: the alarm rings
+        assertEquals(false, missed(7, 10, s, with(400))) // it rang at 7:00
+        assertEquals(false, missed(6, 45, s, with(430))) // moved later
+        assertEquals(true, missed(7, 10, with(420, enabled = false), s)) // turned on during the morning
+        assertEquals(false, missed(7, 55, with(420, enabled = false), s)) // turned on after leave time
+    }
+
     @Test fun skipAndLeaveOnce() {
         val thu = LocalDate.of(2026, 12, 10)
         assertEquals(OffReason.SKIPPED, Planner.offReason(thu, s.copy(oneOffs = listOf(OneOff(thu.toString(), "skip")))))

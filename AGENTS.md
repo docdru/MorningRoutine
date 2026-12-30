@@ -53,4 +53,11 @@ Always check:
 8. **Server:** every `/api/admin/` route needs a session, and changes the CSRF header; every `/api/device/`
    route but `pair` needs a device token and only reaches that device's child. Tokens are stored hashed.
    No names, addresses or tokens in logs. Schema changes come with an Alembic migration.
-9. **Stars:** one per child and morning at most, no matter how often or by which device it is reported.
+   The tablet's side is `data/ServerClient.kt`, `data/ServerRoutine.kt` and `ServerSync.kt`; the smartwatch's
+   bridge app in docdru/focuspinetime uses the same routes, so they must stay compatible.
+9. **Without the server** the alarm rings with the tablet's own copy of the routine. A routine that the app
+   can't use never replaces it.
+   A wake time that a change moves into the past starts the routine at once
+   (`Planner.wakeMissedByChange`), unless one is running or was today.
+   `SERVER_FIELDS` names the settings that come from the server; a new one needs its field in `routine.py`.
+10. **Stars:** one per child and morning at most, no matter how often or by which device it is reported.

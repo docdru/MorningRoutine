@@ -10,12 +10,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import app.morningroutine.alarm.Alarms
 import app.morningroutine.ui.AppTheme
 import app.morningroutine.ui.KidActions
 import app.morningroutine.ui.KidScreen
 import app.morningroutine.ui.hideSystemBars
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /** The routine itself: shown over the lock screen, screen kept on, system bars hidden. */
 class RoutineActivity : ComponentActivity(), KidActions {
@@ -39,6 +43,13 @@ class RoutineActivity : ComponentActivity(), KidActions {
         RoutineControl.attach(this)
         engine.onFinished = { finish() }
         engine.start()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                val server = ServerSync.get(this@RoutineActivity)
+                launch { server.follow() }
+                server.finishedOn.filterNotNull().collect { engine.finishedElsewhere(it) }
+            }
+        }
         // The kid shouldn't leave the routine by accident. Parents use the gear (long-press).
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {}
