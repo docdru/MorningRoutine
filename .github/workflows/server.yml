@@ -73,8 +73,6 @@ jobs:
           curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root">' || { docker logs mr; exit 1; }
           docker rm -f mr
       - name: install.sh
-        env:
-          MR_SKIP_PULL: 1
         run: |
           env=/opt/morningroutine/.env
           sudo ./deploy/install.sh
@@ -82,10 +80,11 @@ jobs:
           password=$(sudo sed -n 's/^ADMIN_PASSWORD=//p' $env)
           echo "::group::A server that can't start is reported"
           sudo sed -i 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=change-me/' $env
-          if sudo -E ./deploy/install.sh; then exit 1; fi
+          if sudo MR_SKIP_PULL=1 ./deploy/install.sh; then exit 1; fi
+          sudo docker logs morningroutine 2>&1 | grep -m 1 "ADMIN_PASSWORD is not set"
           echo "::endgroup::"
           sudo sed -i "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$password/" $env
-          sudo -E ./deploy/install.sh
+          sudo MR_SKIP_PULL=1 ./deploy/install.sh
           curl -fsS http://127.0.0.1:8081/api/admin/login -H 'Content-Type: application/json' \
             -d "{\"username\":\"admin\",\"password\":\"$password\"}" >/dev/null
           sudo docker compose --project-directory /opt/morningroutine down
