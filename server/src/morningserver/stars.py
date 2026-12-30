@@ -32,12 +32,11 @@ def record(
     source: Source,
     day: date,
     star: bool,
-    finished: bool,
     finished_at: int | None,
 ) -> None:
-    """Add a device's report of a morning. Reports repeat, so this can run again and again."""
-    if not (today - OLDEST <= day <= today) or not (finished or star):
-        return  # a device with a wrong clock, or a morning that still runs
+    """Add a device's report of a finished morning. Reports repeat, so this can run again and again."""
+    if not (today - OLDEST <= day <= today):
+        return  # a device with a wrong clock
     begin_immediate(conn)
     where = (mornings.c.child_id == child_id) & (mornings.c.day == day.isoformat())
     old = conn.execute(select(mornings).where(where)).first()
