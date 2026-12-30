@@ -62,6 +62,18 @@ mornings = Table(
     UniqueConstraint("child_id", "day"),
 )
 
+# What was tapped this morning, one row per child, see taps.py.
+taps = Table(
+    "taps",
+    metadata,
+    Column("child_id", Integer, ForeignKey("children.id", ondelete="CASCADE"), primary_key=True),
+    Column("day", String, nullable=False),  # yyyy-MM-dd
+    Column("done", JSON, nullable=False),  # names of steps and questions
+    Column("watch_at", DateTime),  # last heard of the watch, null = it doesn't ask
+    Column("asking", String, nullable=False, server_default=""),
+    Column("asking_since", DateTime),
+)
+
 # Stars given or taken by a parent, and the ones a tablet had before it was connected.
 star_changes = Table(
     "star_changes",

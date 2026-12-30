@@ -11,6 +11,7 @@ import android.util.AtomicFile
 import android.util.Log
 import app.morningroutine.alarm.Alarms
 import app.morningroutine.data.FinishedMorning
+import app.morningroutine.data.Known
 import app.morningroutine.data.Planner
 import app.morningroutine.data.ServerClient
 import app.morningroutine.data.ServerException
@@ -29,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -54,6 +56,16 @@ data class ServerLink(
     override fun toString() = "ServerLink" // never in a log
 }
 
+/** What the server knows about the morning of [day], from the tablet and the watch. */
+data class Morning(
+    val day: LocalDate,
+    val finished: Boolean,
+    /** Steps and questions, named as in the [RoutineEngine]. */
+    val done: Set<String>,
+    /** What the watch asks about. Empty as soon as the watch or the server is out of reach. */
+    val watchAsks: Set<String>,
+)
+
 /**
  * Keeps the routine and the stars the same as on the server. The tablet always has its own copy in
  * [Store], and the alarm only uses that: without the server, the last known routine goes on.
@@ -64,9 +76,11 @@ class ServerSync private constructor(private val ctx: Context) {
     private val _link = MutableStateFlow(load())
     val link: StateFlow<ServerLink?> = _link.asStateFlow()
 
-    /** The day whose morning the server knows to be over. */
-    private val _finishedOn = MutableStateFlow<LocalDate?>(null)
-    val finishedOn: StateFlow<LocalDate?> = _finishedOn.asStateFlow()
+    private val _morning = MutableStateFlow<Morning?>(null)
+    val morning: StateFlow<Morning?> = _morning.asStateFlow()
+
+    /** What was tapped here, and when. Sent each time, so nothing gets lost. */
+    @Volatile private var tapped: Pair<LocalDate, Set<String>>? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val oneAtATime = Mutex()
@@ -104,7 +118,11 @@ class ServerSync private constructor(private val ctx: Context) {
     /** The routine stays on this tablet and can be changed here again. */
     suspend fun disconnect() = background<Unit> {
         val old = link.value ?: return@background
-        oneAtATime.withLock { save(null) }
+        oneAtATime.withLock {
+            save(null)
+            tapped = null
+            _morning.value = null
+        }
         WebServer.apply(ctx, Store.get(ctx).settings.value)
         runCatching { ServerClient(old.address, old.token).unpair() }
     }
@@ -117,10 +135,17 @@ class ServerSync private constructor(private val ctx: Context) {
         syncSoon()
     }
 
+    /** A step or question was tapped here in a real morning: the watch doesn't have to ask. */
+    fun tapped(day: LocalDate, name: String) {
+        if (_link.value == null) return
+        synchronized(this) { tapped = day to tapped?.takeIf { it.first == day }?.second.orEmpty() + name }
+        syncSoon()
+    }
+
     fun syncSoon(): Job = scope.launch { sync() }
 
-    /** One round. Returns the server's revision, or null if it didn't work; the reason is in [link]. */
-    suspend fun sync(): String? = oneAtATime.withLock {
+    /** One round. Returns what the server knows now, or null if it didn't work; the reason is in [link]. */
+    suspend fun sync(): Known? = oneAtATime.withLock {
         val link = _link.value ?: return null
         val client = ServerClient(link.address, link.token)
         try {
@@ -128,9 +153,10 @@ class ServerSync private constructor(private val ctx: Context) {
                 client.report(link.mornings)
                 change { it.copy(mornings = it.mornings - link.mornings.toSet()) }
             }
-            val state = client.state()
+            val mine = tapped?.takeIf { it.first == LocalDate.now() }
+            val state = if (mine == null) client.state() else client.taps(mine.first.toString(), mine.second)
             apply(state)
-            state.revision
+            state.known
         } catch (e: ServerException) {
             failed(e.reason)
             null
@@ -180,12 +206,13 @@ class ServerSync private constructor(private val ctx: Context) {
             // A morning that ended during the request is not in the server's count yet.
             if (_link.value?.mornings.isNullOrEmpty()) store.updateRewards { it.withStars(state.stars) }
         }
-        if (state.finishedToday) _finishedOn.value = LocalDate.now()
+        _morning.value = Morning(LocalDate.now(), state.finishedToday, state.doneToday, state.watchAsks)
         change { it.copy(child = state.child, lastContact = System.currentTimeMillis(), problem = null) }
     }
 
     private fun failed(reason: Reason) {
         Log.w(TAG, "Server: $reason")
+        _morning.update { it?.copy(watchAsks = emptySet()) } // unknown, so the tablet asks
         change { it.copy(problem = reason) }
     }
 

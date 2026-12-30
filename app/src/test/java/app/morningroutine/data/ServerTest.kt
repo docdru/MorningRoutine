@@ -1,5 +1,6 @@
 package app.morningroutine.data
 
+import app.morningroutine.questionKey
 import com.sun.net.httpserver.HttpServer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -74,13 +75,22 @@ class ServerTest {
         return ServerClient("http://127.0.0.1:${http!!.address.port}", "secret")
     }
 
+    /** The server builds the same names, see routine.py and test_a_tap_counts_on_both there. */
+    @Test fun namesOfQuestions() {
+        assertEquals("q:dressed:underwear", questionKey("dressed", Question("underwear", "🩲")))
+    }
+
     @Test fun requests() {
-        val state = """{"child":"Alice","version":3,"routine":{"starGoal":7},"stars":{"stars":9,"streak":2,"best":4},"finished_today":true,"revision":"r"}"""
+        val state = """{"child":"Alice","version":3,"routine":{"starGoal":7},"stars":{"stars":9,"streak":2,"best":4},"finished_today":true,"done_today":["teeth"],"watch_asks":["dressed"],"revision":"r","taps":"t"}"""
         assertEquals(
-            ServerState("Alice", JsonObject(mapOf("starGoal" to JsonPrimitive(7))), ServerStars(9, 2, 4), true, "r"),
+            ServerState("Alice", JsonObject(mapOf("starGoal" to JsonPrimitive(7))), ServerStars(9, 2, 4), true, setOf("teeth"), setOf("dressed"), "r", "t"),
             answering(200, state).state(),
         )
         answering(200, "{}").report(listOf(FinishedMorning("2027-01-11", true, 465)))
+        assertEquals(Known("r", "t"), answering(200, state).taps("2027-01-11", setOf("q:teeth:brushed")).known)
+        answering(200, """{"revision":"a b","taps":"t"}""").wait(Known("a b", "t"))
+        assertEquals("""POST /api/device/taps Bearer secret {"date":"2027-01-11","done":["q:teeth:brushed"]}""", seen[2])
+        assertEquals("GET /api/device/wait?revision=a+b&taps=t Bearer secret ", seen[3])
         assertEquals("GET /api/device/state Bearer secret ", seen[0])
         assertEquals("""POST /api/device/mornings Bearer secret [{"date":"2027-01-11","star":true,"finished_at":465}]""", seen[1])
     }
@@ -123,7 +133,10 @@ class ServerTest {
         val after = server.state()
         assertEquals(ServerStars(13, 2, 3), after.stars)
         assertTrue(after.finishedToday)
-        assertEquals(after.revision, server.wait(state.revision))
+        assertEquals(after.known, server.wait(state.known))
+        val tapped = server.taps(today.toString(), setOf("teeth"))
+        assertEquals(setOf("teeth"), tapped.doneToday)
+        assertEquals(tapped.known, server.wait(after.known))
         server.unpair()
     }
 }

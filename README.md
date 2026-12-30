@@ -63,6 +63,9 @@ child on the server takes over the tablet's routine and stars. After that:
   shows ⚠️.
 - If the tablet hears of an earlier wake time only after that time, the routine starts at once.
 - A morning that ends on the watch ends on the tablet too, and gives one star.
+- Steps and questions that are tapped on the watch are done on the tablet, and the other way round, within
+  seconds. While the watch is connected, only the watch asks "is it done?". When it gets out of reach, charges,
+  or nobody answers it, the tablet asks as usual.
 
 ## Install
 

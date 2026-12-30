@@ -6,18 +6,18 @@ import binascii
 from datetime import date, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import Connection, Engine, delete, insert, select, update
 from starlette.concurrency import run_in_threadpool
 
-from morningserver import stars, watch
+from morningserver import stars, taps, watch
 from morningserver.clock import Clock, to_db
 from morningserver.db import begin_immediate, children, devices, pairing_codes
 from morningserver.deps import Device, get_clock, get_conn, get_today, require_device
 from morningserver.errors import ApiError
 from morningserver.routes.children import load, save
-from morningserver.routine import Minute, Routine
+from morningserver.routine import Minute, Routine, plan
 from morningserver.security import RateLimiter, hash_token, new_token
 
 router = APIRouter(prefix="/api/device", tags=["device"])
@@ -27,6 +27,7 @@ Now = Annotated[Clock, Depends(get_clock)]
 Today = Annotated[date, Depends(get_today)]
 Me = Annotated[Device, Depends(require_device)]
 WAIT_SECONDS = 50  # shorter than nginx's and most mobile networks' limit of 60
+TapsQuery = Annotated[str | None, Query(alias="taps")]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
 
 
@@ -54,7 +55,10 @@ class StateOut(BaseModel):
     routine: Routine
     stars: StarsOut
     finished_today: bool  # on this or another device
+    done_today: list[str]  # steps and questions, see taps.py
+    watch_asks: list[str]  # steps and questions that the tablet leaves to the watch
     revision: str  # for the next /wait
+    taps: str  # for the next /wait
 
 
 class MorningIn(BaseModel):
@@ -79,6 +83,30 @@ class HandoverIn(BaseModel):
 
 class RevisionOut(BaseModel):
     revision: str
+    taps: str
+
+
+class TabletTapsIn(BaseModel):
+    date: date
+    done: Annotated[list[Text], Field(max_length=100)]
+
+
+class ProgressIn(BaseModel):
+    """The running routine on the watch (its progress characteristic)."""
+
+    plan_id: Annotated[int, Field(ge=0, le=0xFFFFFFFF)]
+    connected: bool = True  # False = the bridge lost it
+    date: Annotated[int, Field(ge=0, le=0xFFFF)] = 0  # days since 1970, 0 = no routine runs
+    done: Annotated[int, Field(ge=0, le=0xFFFFFFFF)] = 0  # bits of steps and questions
+    asking: Annotated[int, Field(ge=0, le=0xFF)] = 0xFF  # 0xFF = nothing
+    charging: bool = False
+
+
+class ProgressOut(BaseModel):
+    """What should be done on the watch. The bridge writes it if it has more bits."""
+
+    done: int
+    taps: str  # for the next /wait
 
 
 class WatchIn(BaseModel):
@@ -140,14 +168,19 @@ def unpair(me: Me, conn: Conn) -> None:
 
 
 @router.get("/state")
-def state(me: Me, conn: Conn, today: Today) -> StateOut:
+def state(me: Me, conn: Conn, clock: Now, today: Today) -> StateOut:
     child = load(conn, me.child_id)
+    tapped = taps.read(conn, me.child_id, today, clock)
+    p = plan(today, Routine.model_validate(child.routine))
     return StateOut(
         child=child.name,
         version=child.version,
         routine=Routine.model_validate(child.routine),
         stars=_count(conn, me.child_id),
         finished_today=stars.finished(conn, me.child_id, today),
+        done_today=tapped.done,
+        watch_asks=list(taps.names(p).values()) if tapped.watch_asks and p else [],
+        taps=taps.token(conn, me.child_id, today, clock),
         revision=_revision(conn, me.child_id, today),
     )
 
@@ -162,24 +195,31 @@ def _revision(conn: Connection, child_id: int, today: date) -> str:
 
 
 @router.get("/wait")
-async def wait(request: Request, revision: str = "") -> RevisionOut:
-    """Answers as soon as the revision is another one than the device knows, or after a while
-    with the same one. This is how a change on the admin page gets to the watch at once."""
+async def wait(request: Request, revision: str = "", taps_: TapsQuery = None) -> RevisionOut:
+    """Answers as soon as the revision (or taps, if given) is another one than the device knows,
+    or after a while with the same one. This is how a change on the admin page gets to the watch
+    at once, and a tap on the watch to the tablet."""
     engine: Engine = request.app.state.engine
     clock: Clock = request.app.state.clock
 
-    def look() -> str:
+    def look() -> RevisionOut:
         # A transaction of its own each time, so that a waiting device holds nothing.
         with engine.begin() as conn:
             me = require_device(request, conn, clock)
-            return _revision(conn, me.child_id, get_today(clock, request.app.state.settings))
+            today = get_today(clock, request.app.state.settings)
+            return RevisionOut(
+                revision=_revision(conn, me.child_id, today),
+                taps=taps.token(conn, me.child_id, today, clock),
+            )
 
     for _ in range(WAIT_SECONDS):
         now = await run_in_threadpool(look)
-        if now != revision or await request.is_disconnected():
+        if now.revision != revision or taps_ not in (None, now.taps):
+            break
+        if await request.is_disconnected():
             break
         await asyncio.sleep(1)
-    return RevisionOut(revision=now)
+    return now
 
 
 @router.post("/handover")
@@ -212,7 +252,7 @@ def handover(body: HandoverIn, me: Me, conn: Conn, clock: Now, today: Today) -> 
         conn.execute(
             update(children).where(children.c.id == me.child_id).values(best_streak=old.best)
         )
-    return state(me, conn, today)
+    return state(me, conn, clock, today)
 
 
 @router.post("/mornings")
@@ -251,3 +291,27 @@ def sync_watch(body: WatchIn, me: Me, conn: Conn, clock: Now, today: Today) -> W
         streak=s.streak,
         revision=_revision(conn, me.child_id, today),
     )
+
+
+@router.post("/taps")
+def tablet_taps(body: TabletTapsIn, me: Me, conn: Conn, clock: Now, today: Today) -> StateOut:
+    """What was tapped on the tablet this morning. Sending it twice is fine."""
+    if body.date == today:
+        taps.from_tablet(conn, me.child_id, today, body.done)
+    return state(me, conn, clock, today)
+
+
+@router.post("/watch/progress")
+def watch_progress(body: ProgressIn, me: Me, conn: Conn, clock: Now, today: Today) -> ProgressOut:
+    """What was tapped on the watch. Its bits only mean something with the plan it has, so
+    with an old plan they are left alone until the bridge has written the new one."""
+    done = body.done
+    routine = Routine.model_validate(load(conn, me.child_id).routine)
+    p = plan(today, routine)
+    runs = body.date == (today - watch.EPOCH).days
+    if not body.connected or not runs or p is None or not p.steps:
+        taps.watch_gone(conn, me.child_id, today)
+    elif body.plan_id == watch.plan_for(routine, today)[0]:
+        asking = None if body.asking == 0xFF else body.asking
+        done = taps.from_watch(conn, me.child_id, p, body.done, asking, not body.charging, clock)
+    return ProgressOut(done=done, taps=taps.token(conn, me.child_id, today, clock))
