@@ -1,4 +1,6 @@
+import re
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -99,6 +101,13 @@ def test_too_full_for_the_watch(extra: int, full: str) -> None:
     more = [Step(id=f"x{i}", icon="📚", minutes=1) for i in range(extra)]
     r = Routine()
     assert too_full(r.model_copy(update={"steps": more + r.steps})) == full
+
+
+def test_tablet_and_server_share_the_same_settings() -> None:
+    app = Path(__file__).parents[2] / "app/src/main/java/app/morningroutine/data/ServerRoutine.kt"
+    fields = re.search(r"val SERVER_FIELDS = setOf\((.*?)\)", app.read_text("utf-8"), re.DOTALL)
+    assert fields is not None
+    assert set(re.findall(r'"(\w+)"', fields[1])) == set(Routine().model_dump(by_alias=True))
 
 
 def test_reads_the_tablets_own_json() -> None:
