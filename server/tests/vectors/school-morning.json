@@ -1,0 +1,23 @@
+{
+  "planId": 305419896,
+  "options": {"reminders": "late", "sceneMinutes": 10, "repeatMinutes": 2, "maxRepeats": 3, "lateMinutes": 20, "starGoal": 5, "treat": "gift"},
+  "entries": [
+    {"date": "2027-01-11", "wake": "07:00", "leave": "07:50", "steps": [
+      {"icon": "dressed", "color": 0, "minutes": 10, "reminders": 1, "askAfter": 8},
+      {"icon": "breakfast", "color": 1, "minutes": 17, "reminders": 2},
+      {"icon": "teeth", "color": 3, "minutes": 6, "reminders": 1, "askAfter": 4},
+      {"icon": "snack", "color": 4, "minutes": 5, "askAfter": 3},
+      {"icon": "shoes", "color": 5, "minutes": 5, "reminders": 1, "askAfter": 3},
+      {"icon": "door", "color": 6, "minutes": 2}
+    ], "questions": [{"icon": "underwear", "at": "07:08"}, {"icon": "lunchbox", "at": "07:40"}, {"icon": "bag", "at": "07:45"}]},
+    {"date": "2027-01-13", "wake": "07:00", "leave": "07:45", "steps": [
+      {"icon": "dressed", "color": 0, "minutes": 30},
+      {"icon": "breakfast", "color": 1, "minutes": 17},
+      {"icon": "swim", "color": 2, "minutes": 4},
+      {"icon": "door", "color": 6, "minutes": 2}
+    ], "questions": []},
+    {"date": "2027-01-13", "wake": "18:30", "leave": "20:00", "steps": [
+      {"icon": "teeth", "color": 2, "minutes": 5}
+    ], "questions": []}
+  ]
+}

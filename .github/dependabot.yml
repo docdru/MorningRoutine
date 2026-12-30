@@ -11,3 +11,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  - package-ecosystem: uv
+    directory: /server
+    schedule:
+      interval: monthly
+    groups:
+      server:
+        patterns: ["*"]
