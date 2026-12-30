@@ -10,7 +10,7 @@ COPY admin/ ./
 COPY server/src/morningserver/watch_icons.json /src/server/src/morningserver/
 RUN pnpm build
 
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
@@ -18,7 +18,7 @@ COPY server/pyproject.toml server/uv.lock server/README.md ./
 COPY server/src ./src
 RUN uv sync --frozen --no-dev
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 # The UID/GID only matter for the files in the data volume; compose can override them.
 RUN groupadd --system --gid 10001 morning \
     && useradd --system --uid 10001 --gid morning --home /app morning \
