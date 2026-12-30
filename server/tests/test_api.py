@@ -7,6 +7,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from morningserver.clock import FixedClock
 from morningserver.config import Settings
@@ -156,6 +157,12 @@ def test_parent_changes_stars(admin: TestClient, child: str, clock: FixedClock) 
     clock.advance(days=1)
     out = _sync(admin, bridge, _result(date(2027, 1, 13), True))
     assert (out["stars"], out["streak"]) == (1, 1)
+
+
+@pytest.mark.parametrize("tz", ["Nowhere/Nowhere", "", "../etc"])
+def test_an_unknown_time_zone_stops_the_server(tz: str) -> None:
+    with pytest.raises(ValidationError, match="TZ is not a known time zone"):
+        Settings(tz=tz)
 
 
 def test_changes_at_the_same_time_all_count(admin: TestClient, child: str) -> None:

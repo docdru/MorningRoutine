@@ -2,8 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +31,16 @@ class Settings(BaseSettings):
     oidc_allowed_users: str = ""
     oidc_allowed_groups: str = ""
     oidc_label: str = "Authelia"
+
+    @field_validator("tz")
+    @classmethod
+    def _known_zone(cls, tz: str) -> str:
+        """A typo has to stop the server at the start, not break every request later."""
+        try:
+            ZoneInfo(tz)
+        except (ZoneInfoNotFoundError, ValueError, OSError) as e:
+            raise ValueError("TZ is not a known time zone, such as Europe/Zurich") from e
+        return tz
 
     @property
     def oidc_enabled(self) -> bool:
