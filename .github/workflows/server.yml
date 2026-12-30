@@ -72,6 +72,23 @@ jobs:
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
           curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root">' || { docker logs mr; exit 1; }
           docker rm -f mr
+      - name: install.sh
+        env:
+          MR_SKIP_PULL: 1
+        run: |
+          env=/opt/morningroutine/.env
+          sudo ./deploy/install.sh
+          printf 'MR_IMAGE=morningroutine-server\nMR_TAG=ci\n' | sudo tee -a $env >/dev/null
+          password=$(sudo sed -n 's/^ADMIN_PASSWORD=//p' $env)
+          echo "::group::A server that can't start is reported"
+          sudo sed -i 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=change-me/' $env
+          if sudo -E ./deploy/install.sh; then exit 1; fi
+          echo "::endgroup::"
+          sudo sed -i "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$password/" $env
+          sudo -E ./deploy/install.sh
+          curl -fsS http://127.0.0.1:8081/api/admin/login -H 'Content-Type: application/json' \
+            -d "{\"username\":\"admin\",\"password\":\"$password\"}" >/dev/null
+          sudo docker compose --project-directory /opt/morningroutine down
       - uses: docker/login-action@v4
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         with:
